@@ -35,8 +35,8 @@ regressions in our code; marked live tests catch changes on Kleinanzeigen's side
 - Output goes through the logger, never `print`.
 - Code that the running application never loads or calls MUST NOT be added. A change that touches
   such code MUST delete it instead of editing it.
-- `ruff format` and `ruff check` MUST pass with no ignored rules beyond those listed in
-  `pyproject.toml`.
+- The pre-commit hooks (Ruff check and format, whitespace, YAML and TOML checks) MUST pass. Ruff
+  rules may only be ignored in `pyproject.toml`, not with inline `noqa` comments.
 
 Rationale: contributors join and leave this project; the code has to be readable without its author.
 
@@ -67,8 +67,9 @@ offline; one buried in a page-fetching loop cannot.
 - Duplication is only removed when the copies really mean the same thing. Code that merely looks
   alike but changes for different reasons stays separate.
 
-Rationale: the repository already holds three copies of the search-URL builder that have drifted
-apart; only one of them is in use, and it is not obvious which.
+Rationale: the repository once held three drifted copies of the search-URL builder, only one of
+them in use and no way to tell which, until they were deleted. Copies are cheap to make and
+expensive to keep in step.
 
 ### V. YAGNI and Simplicity
 
@@ -132,7 +133,12 @@ plausible but wrong data, which is the worst failure a scraper can have.
   protected on the remote.
 - A branch carries one concern. Unrelated changes go on separate branches.
 - Feature pull requests are squash-merged into `develop`. Release and hotfix branches are merged
-  with a merge commit (`--no-ff`), so `main` and `develop` keep a shared history.
+  with a merge commit (`--no-ff`), so `main` and `develop` keep a shared history. `develop` MUST NOT
+  require a linear history, because those merge commits have to reach it.
+- This repository is a fork. Upstream changes MUST arrive through `develop`: a
+  `feature/sync-upstream` branch from `develop` merges the upstream `main` with a merge commit and
+  is merged into `develop` with a merge commit, never squashed. `main` MUST NOT be synced from
+  upstream directly; upstream changes reach it with the next release.
 
 Rationale: `main` always matches what was released and tagged, `develop` always holds the next
 release, and every change reaches either one through a reviewed pull request.
@@ -143,8 +149,8 @@ release, and every change reaches either one through a reviewed pull request.
 - **Dependencies**: managed with `uv`; `uv.lock` is committed and every install uses `--frozen`.
 - **Stack**: FastAPI for the API, Playwright with headless Chromium for fetching, pytest with
   `pytest-asyncio` for tests. Replacing any of these is a MAJOR amendment of this section.
-- **Formatting and linting**: Ruff (`ruff format`, `ruff check`), as a dev dependency configured in
-  `pyproject.toml`.
+- **Formatting and linting**: pre-commit, with hook versions pinned in `.pre-commit-config.yaml`
+  and Ruff rules configured in `pyproject.toml`. Vendored Spec Kit files are excluded.
 - **Secrets**: none are committed. Configuration comes from environment variables.
 - **Production image**: the root `Dockerfile` stays separate from the devcontainer, but shares its
   Python version and dependency lock.
@@ -160,7 +166,7 @@ release, and every change reaches either one through a reviewed pull request.
 - A pull request MUST NOT be merged unless all of the following hold, checked in CI inside the
   devcontainer:
   1. `uv run pytest -q` passes.
-  2. `ruff format --check` and `ruff check` pass.
+  2. `uv run pre-commit run --all-files` passes.
   3. The devcontainer image builds.
 - A reviewer MUST confirm before merge that new behaviour came with tests (Principle I), that
   live-site checks are recorded where needed (Principle VII), and that no copied logic was added
@@ -182,4 +188,4 @@ release, and every change reaches either one through a reviewed pull request.
   current version. A deviation is only acceptable when it is recorded with its reason in the plan's
   Complexity Tracking table.
 
-**Version**: 1.1.0 | **Ratified**: 2026-12-10 | **Last Amended**: 2026-12-10
+**Version**: 1.2.0 | **Ratified**: 2026-12-10 | **Last Amended**: 2026-12-10
