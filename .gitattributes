@@ -1,0 +1,6 @@
+# Files executed or parsed inside the Linux devcontainer must keep LF line endings,
+# also when the repository is checked out on Windows.
+*.sh text eol=lf
+Dockerfile text eol=lf
+.devcontainer/** text eol=lf
+.python-version text eol=lf
