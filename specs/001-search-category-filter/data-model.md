@@ -16,6 +16,7 @@ The filters accepted by `GET /inserate` and `GET /inserate-detailed`. All are op
 | `min_price` | integer | € | existing |
 | `max_price` | integer | € | existing |
 | `category_id` | integer | ≥ 1; Kleinanzeigen's numeric category ID (e.g. `228` PCs, `161` Elektronik) | **new** |
+| `page` | integer | ≥ 1; first page to fetch | existing (from upstream) |
 | `page_count` | integer | 1–20 on `/inserate`, 1–3 on `/inserate-detailed` | existing |
 | `min_publish_date` | datetime | `/inserate` only | existing |
 

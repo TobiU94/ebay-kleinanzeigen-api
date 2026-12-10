@@ -48,7 +48,7 @@ https://www.kleinanzeigen.de/s-preis::600/s-seite:2/c228?keywords=Gaming+PC&loca
 
 // response
 {
-  "inserate_params": {"query": "gaming-pc", "max_price": 600, "category_id": 228, "page_count": 1},
+  "inserate_params": {"query": "gaming-pc", "max_price": 600, "category_id": 228, "page": 1, "page_count": 1},
   "unmapped": {"category_slug": "s-pcs"}
 }
 ```

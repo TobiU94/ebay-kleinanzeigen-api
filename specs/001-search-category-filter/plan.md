@@ -37,7 +37,7 @@ Checked against constitution v1.1.0.
 | Principle | Status | How the plan meets it |
 |---|---|---|
 | I. Test-First | Pass | Every step starts with failing tests: URL-builder tests (Steps 1–2), parameter tests (Step 3) and `/convert-url` tests (Step 4) are offline; live checks are marked `integration` (Step 5) and never the only test for a behaviour. Each FR maps to a named test in the quickstart table. |
-| II. Clean Code | Pass | New code is one small, typed, pure function plus one parameter per endpoint. The unused `routers/inserate.py`, `routers/inserate_detailed.py` and `scrapers/inserate.py` are not touched, so the rule to delete them on contact doesn't apply. |
+| II. Clean Code | Pass | New code is one small, typed, pure function plus one parameter per endpoint and one schema field. |
 | III. SOLID | Pass | URL building moves out of the page-fetching loop into its own unit (`utils/search_url.py`); routers only declare and pass parameters; offline router tests swap the scraper for a stub. |
 | IV. DRY | Pass | Both live endpoints use the one shared URL builder. |
 | V. YAGNI | Pass | One optional parameter, no name lookup, no category list, no new dependencies. |
@@ -76,15 +76,14 @@ scrapers/
 routers/
 ├── inserate_ultra.py              # GET /inserate: new category_id parameter
 └── inserate_detailed_ultra.py     # GET /inserate-detailed: new category_id parameter
+schemas.py                         # InserateParams gains category_id; UnmappedParams loses it
 tests/
 ├── test_search_url.py             # NEW: URL builder, offline
 ├── test_category_param.py         # NEW: parameter validation and pass-through, offline
 ├── test_convert_url.py            # update two tests, add one
 └── test_category_live.py          # NEW: live checks, marked integration
-README.MD                          # parameter docs, example, changelog
+README.md                          # parameter docs, example, changelog
 ```
-
-**Not touched**: `routers/inserate.py`, `routers/inserate_detailed.py`, `scrapers/inserate.py`. `main.py` never loads them (R5).
 
 **Structure Decision**: Keep the existing single-project layout. The only new module is `utils/search_url.py`, so the URL logic both endpoints share lives in one place and can be tested without a browser.
 
@@ -94,8 +93,8 @@ Each step ends in a working, tested state, so the work can stop or be reviewed a
 
 ### Step 1: Extract the URL builder (no behaviour change)
 
-- Add `build_search_url(query, location, radius, min_price, max_price, page, category_id=None) -> str` in `utils/search_url.py`, taking over the logic now inline at [scrapers/inserate_ultra_optimized.py:559-580](../../scrapers/inserate_ultra_optimized.py#L559-L580).
-- Switch the scraper to call it once per page.
+- Add `build_search_url(query, location, radius, min_price, max_price, page, category_id=None) -> str` in `utils/search_url.py`, taking over the logic now inline in `UltraOptimizedScraper.ultra_optimized_scrape` (the block starting at the comment `# Build URLs efficiently`, [scrapers/inserate_ultra_optimized.py:590-615](../../scrapers/inserate_ultra_optimized.py#L590-L615)).
+- Switch the scraper to call it once per page. Pages run from the request's `page` parameter to `page + page_count - 1`; the builder only ever receives the concrete page number.
 - Tests (`tests/test_search_url.py`): without `category_id`, the output equals today's URLs exactly for: nothing set; query only; all filters; min price only; max price only; page 1 and page 3.
 
 **Done when**: `pytest -q` passes and no live behaviour has changed. This guards FR-003 before anything new is added.
@@ -117,13 +116,14 @@ Each step ends in a working, tested state, so the work can stop or be reviewed a
 ### Step 4: Make `/convert-url` report the category
 
 - In [utils/parse_kleinanzeigen_url.py](../../utils/parse_kleinanzeigen_url.py), add `category_id` to `_MAPPED_SOURCE_KEYS` and copy it into `inserate_params`.
+- In [schemas.py](../../schemas.py), add `category_id: int | None` to `InserateParams` and remove it from `UnmappedParams`. Without the schema change FastAPI's response model silently drops the field.
 - Update `test_category_only` and `test_category_keys_not_in_inserate_params` in [tests/test_convert_url.py](../../tests/test_convert_url.py) (they currently expect `category_id` under `unmapped`). Add a test for the contract example.
 
 **Done when**: offline tests pass (FR-010).
 
 ### Step 5: Live verification
 
-- `tests/test_category_live.py`, marked `integration`, against a running API: quickstart checks 2 (all URLs `-228-`), 3 (all filters, two pages, prices ≤ 600, and fewer results than the same search without `max_price`), and 6 (`99999` returns listings, no error).
+- `tests/test_category_live.py`, marked `integration`, against a running API: quickstart checks 2 (all URLs `-228-`), 3 (all filters, two pages, prices ≤ 600, and a lower `total_results` than the same search without `max_price`), and 6 (`99999` returns listings, no error).
 - Run the full quickstart table by hand once.
 
 **Done when**: integration tests and quickstart checks pass (FR-002, FR-004, FR-006, FR-009, SC-001, SC-002).
@@ -141,11 +141,6 @@ Each step ends in a working, tested state, so the work can stop or be reviewed a
 | Kleinanzeigen changes its URL format and silently drops a filter. | The live tests check that filters change the result count, not only that results come back (R3). |
 | A future change breaks searches without a category. | Step 1's byte-for-byte URL tests. |
 | `/convert-url` consumers read `unmapped.category_id`. | Changelog entry; the value is still in the response, just under `inserate_params`. |
-
-## Follow-ups (out of scope)
-
-- Delete the unused `routers/inserate.py`, `routers/inserate_detailed.py`, `scrapers/inserate.py`.
-- Fix the README's `GET /inserate` response example, which shows `data` where the API returns `results`.
 
 ## Complexity Tracking
 

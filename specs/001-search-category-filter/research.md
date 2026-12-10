@@ -57,11 +57,11 @@ All 27 listing links on the `c228` result page end in `-228-<location>`, so the 
 
 ## R5. Where is the change made?
 
-**Decision**: Change only the code the running API actually loads, and move the URL building into one pure function shared by both live search endpoints.
+**Decision**: Move the URL building into one pure function shared by both search endpoints.
 
-**Rationale**: [main.py:4-8](../../main.py#L4-L8) registers `routers/inserate_ultra.py` as `GET /inserate` and `routers/inserate_detailed_ultra.py` as `GET /inserate-detailed`. Both call `ultra_optimized_scrape_inserate` in `scrapers/inserate_ultra_optimized.py`, which builds the URL inline (lines 559–580). A pure function (inputs → URL string, no browser) can be unit-tested without network access, so CI can run it (CI runs `pytest -q`, which skips tests marked `integration`).
+**Rationale**: `main.py` registers `routers/inserate_ultra.py` as `GET /inserate` and `routers/inserate_detailed_ultra.py` as `GET /inserate-detailed` (via `_ROUTER_MODULES`). Both call `ultra_optimized_scrape_inserate` in `scrapers/inserate_ultra_optimized.py`, which builds the URL inline (lines 590–615 after the upstream sync). A pure function (inputs → URL string, no browser) can be unit-tested without network access, so CI can run it (CI runs `pytest -q`, which skips tests marked `integration`).
 
-**Alternatives considered**: Also changing `routers/inserate.py`, `routers/inserate_detailed.py` and `scrapers/inserate.py`. These are never loaded by `main.py`. Changing them would add work and test surface for code nobody can call. Left untouched; deleting them is a separate cleanup.
+**Update after the upstream sync**: the unused copies of the routers and scraper (`routers/inserate.py`, `routers/inserate_detailed.py`, `scrapers/inserate.py`) were deleted upstream, so only one URL builder is left to change.
 
 ## R6. How do tests prove a listing belongs to the category?
 
