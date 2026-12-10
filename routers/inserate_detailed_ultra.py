@@ -5,16 +5,29 @@ Ultra-optimized combined endpoint for maximum performance.
 import asyncio
 import time
 import uuid
-from typing import Dict, Any
-from fastapi import APIRouter, Query, HTTPException, Request
+from typing import Any
 
-from scrapers.inserate_ultra_optimized import ultra_optimized_scrape_inserate
+from fastapi import APIRouter, HTTPException, Query, Request
+
+from schemas import DetailedSearchResponse, ErrorResponse
 from scrapers.inserat import get_inserate_details_optimized
+from scrapers.inserate_ultra_optimized import ultra_optimized_scrape_inserate
 
 router = APIRouter()
 
 
-@router.get("/inserate-detailed")
+@router.get(
+    "/inserate-detailed",
+    response_model=DetailedSearchResponse,
+    response_model_exclude_unset=True,
+    responses={
+        500: {
+            "model": ErrorResponse,
+            "description": "Listing search or detail fetch failed",
+        },
+        503: {"model": ErrorResponse, "description": "Browser manager not initialized"},
+    },
+)
 async def get_inserate_with_details(
     request: Request,
     query: str = Query(None, description="Search query string"),
@@ -22,7 +35,10 @@ async def get_inserate_with_details(
     radius: int = Query(None, description="Search radius in kilometers"),
     min_price: int = Query(None, description="Minimum price filter"),
     max_price: int = Query(None, description="Maximum price filter"),
-    page_count: int = Query(1, ge=1, le=3, description="Number of pages to fetch"),
+    page: int = Query(1, ge=1, description="First page to fetch"),
+    page_count: int = Query(
+        1, ge=1, le=3, description="Number of consecutive pages to fetch"
+    ),
     max_concurrent_details: int = Query(
         5, ge=1, le=10, description="Maximum concurrent detail fetches"
     ),
@@ -49,6 +65,7 @@ async def get_inserate_with_details(
             radius=radius,
             min_price=min_price,
             max_price=max_price,
+            page=page,
             page_count=page_count,
         )
 
@@ -57,7 +74,7 @@ async def get_inserate_with_details(
 
         listings = listings_result.get("results", [])
         if not listings:
-            return {
+            response = {
                 "success": True,
                 "data": [],
                 "unique_results": 0,
@@ -68,12 +85,16 @@ async def get_inserate_with_details(
                     "success_rate": 100,
                 },
             }
+            for key in ("total_results", "total_pages", "page", "pages_fetched"):
+                if key in listings_result:
+                    response[key] = listings_result[key]
+            return response
 
         # Phase 2: Fetch details concurrently with controlled concurrency
         detail_request_id = f"req-{uuid.uuid4().hex[:8]}"
         total_listings = len(listings)
 
-        async def fetch_single_detail(listing: Dict[str, Any], index: int):
+        async def fetch_single_detail(listing: dict[str, Any], index: int):
             """Fetch details for a single listing."""
             try:
                 listing_id = listing.get("adid")
@@ -144,6 +165,10 @@ async def get_inserate_with_details(
                 ),
             },
         }
+
+        for key in ("total_results", "total_pages", "page", "pages_fetched"):
+            if key in listings_result:
+                response[key] = listings_result[key]
 
         return response
 

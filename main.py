@@ -1,16 +1,30 @@
 import sys
 from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
+
 from routers import (
-    inserate_ultra as inserate,
+    convert_url,
     inserat,
-    inserate_detailed_ultra as inserate_detailed,
+    inserate_batch,
+    inserate_by_url,
+    inserate_detailed_ultra,
+    inserate_ultra,
+)
+from schemas import RootResponse
+from utils.asyncio_optimizations import EventLoopOptimizer
+from utils.browser import OptimizedPlaywrightManager
+
+# Single source of truth for the public API routers: used both to register
+# routes and to advertise them in the root response.
+_ROUTER_MODULES = (
+    inserate_ultra,
+    inserat,
+    inserate_detailed_ultra,
     inserate_batch,
     convert_url,
     inserate_by_url,
 )
-from utils.browser import OptimizedPlaywrightManager
-from utils.asyncio_optimizations import EventLoopOptimizer
 
 # Global browser manager instance for sharing across all endpoints
 browser_manager = None
@@ -55,18 +69,16 @@ async def lifespan(app: FastAPI):
 app = FastAPI(version="1.0.0", lifespan=lifespan)
 
 
-@app.get("/")
+@app.get("/", response_model=RootResponse)
 async def root():
     return {
         "message": "Welcome to the Kleinanzeigen API",
-        "endpoints": ["/inserate", "/inserat/{id}", "/inserate-detailed"],
+        "endpoints": [
+            route.path for module in _ROUTER_MODULES for route in module.router.routes
+        ],
         "status": "operational",
     }
 
 
-app.include_router(inserate.router)
-app.include_router(inserat.router)
-app.include_router(inserate_detailed.router)
-app.include_router(inserate_batch.router)
-app.include_router(convert_url.router)
-app.include_router(inserate_by_url.router)
+for _module in _ROUTER_MODULES:
+    app.include_router(_module.router)
