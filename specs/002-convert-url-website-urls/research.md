@@ -71,3 +71,29 @@ The website itself loses a real hyphen when it writes the URL (last row), so tur
 | `/s-autos/volkswagen/weilburg/golf/k0c216l14447r50+autos.marke_s:volkswagen` | no `category_id`, no location | category, location, radius lost |
 
 Why upstream didn't notice: its tests and README examples are car and caravan URLs without a place, mostly used with the URL-based search, which passes the URL on unchanged.
+
+## R6. Which general filters does the website write into the path?
+
+**Finding (live, 2026-12-11)**: Filter links on a result page for "Gaming PC", PCs, Weilburg 50 km, and search-form redirects with `sortingField`, show five general filters, each as a `name:value` path part between place and price:
+
+| Filter | Path part values |
+|---|---|
+| Seller type | `anbieter:privat`, `anbieter:gewerblich` |
+| Ad type | `anzeige:angebote`, `anzeige:gesuche` |
+| Buy directly | `direktkaufen:aktiv` |
+| Parcel service | `paketdienst:dhl`, `paketdienst:hermes` |
+| Sort order | `sortierung:neuste`, `sortierung:preis` (search form `sortingField=SORTING_DATE`, `PRICE_AMOUNT`) |
+
+Order when combined (search-form redirect with `sortingField=SORTING_DATE&posterType=PRIVATE&adType=OFFER&buyNowEnabled=true`, and the parcel links on that page): sort order, seller type, ad type, buy directly, parcel service, then price: `/s-pcs/weilburg/sortierung:neuste/anbieter:privat/anzeige:angebote/direktkaufen:aktiv/preis::600/gaming-pc/k0c228l14447r50` and `/s-pcs/weilburg/anbieter:privat/anzeige:angebote/direktkaufen:aktiv/paketdienst:dhl/preis::600/gaming-pc/k0c228l14447r50`. Without a place, they follow the category name: `/s-pcs/anbieter:privat/gaming-pc/k0c228`.
+
+They change the result: `anbieter:privat` gave 546 instead of 576. General filter codes go into the code part instead (`+global.zustand:like_new`, `+pcs.versand_s:ja`).
+
+The current parser drops seller type and sort order from `/s-pcs/weilburg/sortierung:neuste/anbieter:privat/preis::600/gaming-pc/k0c228l14447r50` without a trace, and reports `anbieter:privat` as `subcategory` in `/s-pcs/anbieter:privat/gaming-pc/k0c228`.
+
+## R7. Does a state work as the place?
+
+**Finding (live, 2026-12-11)**: Yes. The website links "Hessen" as `/s-pcs/hessen/gaming-pc/k0c228l4279` (no radius); `locationStr=hessen` gives the same count (903).
+
+## R8. What else uses the parser?
+
+**Finding (code, 2026-12-11)**: Only `POST /convert-url` (`routers/convert_url.py`). `POST /inserate-by-url` passes the URL on unchanged. The response model's unsupported group accepts fields beyond its declared ones (`extra="allow"`), so new names are not dropped, but they should be declared for the API documentation.

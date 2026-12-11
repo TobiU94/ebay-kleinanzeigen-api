@@ -4,9 +4,15 @@
 
 **Created**: 2026-12-11
 
-**Status**: Draft
+**Status**: On hold (2026-12-11). No current user of the URL-conversion request needs it; the search filters are being redesigned to mirror Kleinanzeigen's own search form first. If resumed, the conversion should become the reverse of that design. The research stays valid.
 
 **Input**: User description: "Create a specification for the convert-url fix: the URL-conversion request misreads the URLs the Kleinanzeigen website produces. It returns the search term in a form that finds different listings, loses the location and radius, and files place names and search terms as categories. Feature 001 (category filter) depends on it."
+
+## Clarifications
+
+### Session 2026-12-11
+
+- Q: How should the URL-conversion request report general website filters it can't convert, such as seller type, ad type, buy directly, parcel service and sort order? → A: Each as its own named unsupported value: `seller_type` (`anbieter:`), `ad_type` (`anzeige:`), `buy_now` (`direktkaufen:`), `parcel_service` (`paketdienst:`), `sort` (`sortierung:`), with the value as the website writes it (e.g. `privat`, `gesuche`, `neuste`). Any other `name:value` path part is kept under the existing unrecognised-filters group, so nothing is dropped.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -41,7 +47,8 @@ The user converts a URL that contains something the structured search cannot exp
 
 1. **Given** the website URL for "Gaming PC" in category PCs near Weilburg, **When** the user converts it, **Then** search term, location and radius are supported, and the category ID and category name are listed as unsupported.
 2. **Given** the website URL for "Golf" in category Autos, brand Volkswagen, near Weilburg, **When** the user converts it, **Then** search term, location and radius are supported, and the category, the brand and the brand's path part are listed as unsupported.
-3. **Given** any website URL form, **When** the user converts it, **Then** no supported or unsupported value contains a Kleinanzeigen internal code or a part of the URL under the wrong name.
+3. **Given** the website URL for "Gaming PC" in PCs near Weilburg, private sellers only, newest first, at most 600 € (`/s-pcs/weilburg/sortierung:neuste/anbieter:privat/preis::600/gaming-pc/k0c228l14447r50`), **When** the user converts it, **Then** search term, location, radius and price are supported, and seller type `privat` and sort order `neuste` are listed as unsupported next to the category data.
+4. **Given** any website URL form, **When** the user converts it, **Then** no supported or unsupported value contains a Kleinanzeigen internal code or a part of the URL under the wrong name.
 
 ---
 
@@ -69,6 +76,9 @@ Users who already convert URLs written with query parameters (`?keywords=…&loc
 - **No results**: A URL whose search has no results converts the same way; the converted search also returns no results.
 - **Ambiguous place names**: "Neustadt" is resolved by Kleinanzeigen to one place, the same one for the website URL and for the converted search. Choosing between places of the same name is out of scope.
 - **Unknown codes in the URL**: Category-specific filter codes the conversion doesn't recognise are still listed as unsupported, as today.
+- **New general filters**: If the website adds a `name:value` path part the conversion doesn't know, it is listed under the unrecognised filters, never dropped and never read as place or search term.
+- **Sort order only**: A URL that differs from another only in sort order finds the same listings in a different order. The sort order is still listed as unsupported, because the structured search always uses the website's default order.
+- **State or region as place**: The website writes a state as the place (`/s-pcs/hessen/gaming-pc/k0c228l4279`, no radius). It is returned as the location like any other place.
 - **Search term both in the path and as a query parameter**: The query parameter wins, as today.
 
 ## Requirements *(mandatory)*
@@ -81,6 +91,7 @@ Users who already convert URLs written with query parameters (`?keywords=…&loc
 - **FR-004**: Kleinanzeigen's internal location ID MUST NOT be reported as unsupported, because the returned location and radius express the same filter.
 - **FR-005**: Price range and page MUST be read wherever the website puts them in the path, including a page part after the price.
 - **FR-006**: Category ID, category name and category-specific filters (path parts and codes) MUST be reported as unsupported. They MUST NOT be reported as search term or location, and a place or search term MUST NOT be reported as category or subcategory.
+- **FR-006a**: General website filters in the path MUST be reported as unsupported, each under its own name with the value as written in the URL: seller type (`anbieter:`) as `seller_type`, ad type (`anzeige:`) as `ad_type`, buy directly (`direktkaufen:`) as `buy_now`, parcel service (`paketdienst:`) as `parcel_service`, sort order (`sortierung:`) as `sort`. Any other `name:value` path part MUST be kept under the unrecognised filters.
 - **FR-007**: No returned value MUST contain a Kleinanzeigen internal code (`k0`, `c…`, `l…r…`) as a search term, location or category name.
 - **FR-008**: When nothing is reported as unsupported, sending the converted parameters as a structured search MUST return the same total result count as the original URL at the time of the request.
 - **FR-009**: URLs with search term, place and radius as query parameters MUST convert as today.
@@ -89,7 +100,7 @@ Users who already convert URLs written with query parameters (`?keywords=…&loc
 
 ### Key Entities
 
-- **Website search URL**: The address of a Kleinanzeigen results page. It encodes in its path, in this order: category name, category-specific filter values, place, price range, page, search term, and a final code part that carries category ID, location ID, radius and category-specific filter codes.
+- **Website search URL**: The address of a Kleinanzeigen results page. It encodes in its path, in this order: category name, category-specific filter values, place, general filters (sort order, seller type, ad type, buy directly, parcel service), price range, page, search term, and a final code part that carries category ID, location ID, radius and category-specific filter codes.
 - **Conversion result**: Two groups: parameters the structured search accepts (search term, location, radius, minimum and maximum price, page, page count), and everything else from the URL that the structured search cannot express.
 
 ## Success Criteria *(mandatory)*
@@ -120,7 +131,7 @@ Users who already convert URLs written with query parameters (`?keywords=…&loc
   | search term, category, place, radius, price | `/s-pcs/weilburg/preis::600/gaming-pc/k0c228l14447r50` |
   | search term, category, brand, place, radius | `/s-autos/volkswagen/weilburg/golf/k0c216l14447r50+autos.marke_s:volkswagen` |
 
-  Page 2 adds `seite:2` after the price, or after the first part if there is no price (`/s-seite:2/gaming-pc/k0`, `/s-pcs/seite:2/c228`). `k0` appears exactly when a search term is set.
+  Page 2 adds `seite:2` after the price, or after the first part if there is no price (`/s-seite:2/gaming-pc/k0`, `/s-pcs/seite:2/c228`). `k0` appears exactly when a search term is set. General filters go between place and price, e.g. `/s-pcs/weilburg/sortierung:neuste/anbieter:privat/preis::600/gaming-pc/k0c228l14447r50`; general filter codes such as condition are appended to the code part (`+global.zustand:like_new`) and are already listed as unrecognised today.
 - **Converted values reproduce the website's results (verified live on 2026-12-11)**: details and counts are in [research.md](research.md).
 - **The current conversion is wrong for every form above**: checked by running it on each URL on 2026-12-11. One existing test asserts the wrong value: `test_autos_category_only` expects `klima` in `/s-autos/klima/k0c216` to be a subcategory, but `k0` marks it as the search term.
 - **Category stays unsupported here**: the structured search has no category parameter yet. Feature 001 adds it and then moves the category ID from unsupported to supported; this feature is its prerequisite.
