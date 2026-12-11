@@ -14,8 +14,13 @@ works with exactly the same tools as CI.
 You need Docker and an editor that supports devcontainers (VS Code with the *Dev Containers*
 extension, or the `devcontainer` CLI).
 
-1. Clone the repository and open it in your editor.
-2. Run **Dev Containers: Reopen in Container**. The first build takes a few minutes.
+1. Clone the repository and open it in your editor, then run **Dev Containers: Reopen in
+   Container**. The first build takes a few minutes.
+
+   **On Windows**, use **Dev Containers: Clone Repository in Container Volume** instead. A folder
+   mounted from Windows makes every file look executable inside the container (Ruff then fails with
+   EXE002 on every Python file), and file access is much slower.
+2. Install the git hooks once: `uv run pre-commit install`.
 3. Inside the container, check that everything works:
 
    ```sh
@@ -52,6 +57,21 @@ in the same pull request and keep every version pinned.
 git switch develop && git pull
 git switch -c feature/<short-name>
 ```
+
+### Syncing from the upstream repository
+
+This repository is a fork of `DanielWTE/ebay-kleinanzeigen-api`. Don't use GitHub's
+**Sync fork** button on `main`; upstream changes come in through `develop`:
+
+```sh
+git remote add upstream https://github.com/DanielWTE/ebay-kleinanzeigen-api.git  # once
+git fetch upstream
+git switch -c feature/sync-upstream develop
+git merge --no-ff upstream/main
+```
+
+Run the tests and pre-commit in the devcontainer, then open a pull request into `develop` and merge
+it with **Create a merge commit**.
 
 ## 3. Changing API behaviour: use Spec Kit
 
@@ -94,8 +114,12 @@ the Constitution Check before work starts.
 - Build only what the spec asks for.
 - Use the logger, not `print`; don't swallow exceptions.
 
-Ruff (`ruff format`, `ruff check`) is being reintroduced as a required check. Until it is part of
-the dev dependencies, follow the formatting of the surrounding code.
+Formatting and linting run through pre-commit (Ruff plus whitespace, YAML and TOML checks). With
+the hooks installed they run on every commit; to check everything at once:
+
+```sh
+uv run pre-commit run --all-files
+```
 
 ## 6. Commits
 
@@ -105,10 +129,21 @@ Use [Conventional Commits](https://www.conventionalcommits.org/): `feat:`, `fix:
 ## 7. Pull requests
 
 Open the pull request against `develop` (or against `main` and `develop` for release and hotfix
-branches). Before asking for review, check:
+branches).
+
+How to merge:
+
+- `feature/*` into `develop`: **Squash and merge**. Delete the branch afterwards and don't keep
+  working on it.
+- `release/*` and `hotfix/*` into `main` and `develop`, and syncing from the upstream repository:
+  **Create a merge commit**. Squashing would cut the shared history, and the next sync or release
+  would conflict on every file both sides changed. For the same reason, `develop` must not require
+  a linear history.
+
+Before asking for review, check:
 
 - [ ] Branch is `feature/…` (or `release/…`, `hotfix/…`) and carries one concern.
-- [ ] `uv run pytest -q` passes inside the devcontainer.
+- [ ] `uv run pytest -q` and `uv run pre-commit run --all-files` pass inside the devcontainer.
 - [ ] New behaviour has tests that were written first.
 - [ ] Live-site checks are recorded, if the change touches how the API talks to Kleinanzeigen.
 - [ ] No copied logic, no unused code.

@@ -11,6 +11,9 @@ The rules for all work are in [`.specify/memory/constitution.md`](.specify/memor
 - Never commit to `main` or `develop`. Branch from `develop` as `feature/<short-name>`
   (Spec Kit features: `feature/<NNN>-<short-name>`), one concern per branch.
 - Don't push, merge or open pull requests unless asked. Pull requests target `develop`.
+- This is a fork of `DanielWTE/ebay-kleinanzeigen-api`. Upstream changes come in on a
+  `feature/sync-upstream` branch from `develop` that merges upstream `main` with a merge commit
+  (never squash it); see CONTRIBUTING.md.
 - Conventional Commits (`feat:`, `fix:`, `docs:`, `ci:`, `build:`, `test:`, `refactor:`).
 
 ## Running things
@@ -21,25 +24,29 @@ The rules for all work are in [`.specify/memory/constitution.md`](.specify/memor
   the repository mounted.
 - Offline tests (what CI runs): `uv run pytest -q`. Live tests carry the `integration` marker and
   need a running API: `uv run pytest -q -m integration`.
+- Lint and format: `uv run pre-commit run --all-files` (Ruff plus whitespace/YAML/TOML checks;
+  Spec Kit files are excluded). On a Windows bind mount every file looks executable, so Ruff
+  reports EXE002 for all of them; run pre-commit on a clone inside the container
+  (`git clone /workspaces/<repo> /tmp/c`) to see what CI sees.
 - Start the API: `uv run uvicorn main:app --port 8000`.
 
-## Code map: what is actually live
+## Code map
 
-- `main.py` imports `routers.inserate_ultra as inserate` and
-  `routers.inserate_detailed_ultra as inserate_detailed`. So `GET /inserate` is
-  `routers/inserate_ultra.py` and `GET /inserate-detailed` is `routers/inserate_detailed_ultra.py`.
-  Both use `scrapers/inserate_ultra_optimized.py`, which also serves `POST /inserate-by-url`.
-- `routers/inserate.py`, `routers/inserate_detailed.py` and `scrapers/inserate.py` are never
-  loaded. Don't edit them; if a change touches them, delete them instead (constitution II).
-- `GET /inserate` returns listings under `results`; `GET /inserate-detailed` under `data`.
-  The README example shows `data` for both, which is wrong for `/inserate`.
+- Routers are registered from `_ROUTER_MODULES` in `main.py`. `GET /inserate` is
+  `routers/inserate_ultra.py`, `GET /inserate-detailed` is `routers/inserate_detailed_ultra.py`;
+  both use `scrapers/inserate_ultra_optimized.py`, which also serves `POST /inserate-by-url`.
+- Response models live in `schemas.py`. A new request or response field needs a model change
+  there, or FastAPI drops it from the response.
+- `GET /inserate` returns listings under `results`, `GET /inserate-detailed` under `data`. Both
+  report Kleinanzeigen's hit count as `total_results` (from the page breadcrumb).
 - `utils/parse_kleinanzeigen_url.py` backs `POST /convert-url`.
 
 ## Working with Kleinanzeigen
 
 - Behave like the website (constitution VII). Kleinanzeigen silently ignores URL parts it doesn't
   understand and redirects unknown categories to the uncategorized search, so a filter test must
-  check that the filter changes the result count, not just that results come back.
+  check that the filter changes the result count (`total_results`), not just that results come
+  back.
 - Before changing URLs, selectors or parsing, check the live site and record the URLs and
   observed counts in the feature's `research.md`. The results page shows
   `"<from> - <to> von <total>"`; listing links end in `-<category_id>-<location_id>`.
