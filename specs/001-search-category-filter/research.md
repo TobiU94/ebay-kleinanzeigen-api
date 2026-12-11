@@ -74,3 +74,9 @@ All 27 listing links on the `c228` result page end in `-228-<location>`, so the 
 **Decision**: Declare the parameter as an optional integer with a minimum of 1 using the web framework's built-in validation. Non-numbers, `0` and negative numbers get the framework's standard 422 response, which names the parameter and the problem.
 
 **Rationale**: It matches how the existing parameters (`page_count` with `ge=1`) are validated. There's no upper bound because Kleinanzeigen's IDs aren't documented; an unknown but well-formed ID is handled by R4.
+
+## R8. How do users get from a website URL to the category ID?
+
+**Decision**: Through `POST /convert-url`, once feature [002](../002-convert-url-website-urls/spec.md) has made it read website URLs correctly. This feature then only moves `category_id` from `unmapped` to `inserate_params`.
+
+**Rationale**: Live checks on 2026-12-11 showed that the current conversion misreads every URL the website produces when a place is set (the category ID is lost when it shares the code part with the location, `k0c228l14447r200`) and returns search terms in a form that finds different listings. The findings are in [002's research.md](../002-convert-url-website-urls/research.md); fixing them is a separate concern and a prerequisite for User Story 3.

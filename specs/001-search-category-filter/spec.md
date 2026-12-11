@@ -17,6 +17,10 @@
 - Q: If a category ID is well-formed but Kleinanzeigen doesn't recognise it, what should the API return? → A: Whatever the website returns. Kleinanzeigen drops an unknown category and shows the search without it, so the API does the same: no error, and the listings of the uncategorized search. (Revised the same day: the first answer was "an error with no listings"; it changed once the live test showed what the website does.)
 - Q: Should the category filter go on every search endpoint, or only on the basic search? → A: Every live search endpoint, with identical behaviour. That is the basic search and the detailed search (which also fetches each listing's full details). Code for search endpoints that the running API does not load is out of scope.
 
+### Session 2026-12-11
+
+- Q: For a website URL that combines a category with a location, what must the URL-conversion request deliver? → A: Everything the search accepts, with the same results as the URL. Reading website URLs correctly (search term, place, radius, price, page, and the category ID wherever the website writes it) is feature [002](../002-convert-url-website-urls/spec.md), a prerequisite of this one. This feature only adds the category ID to the supported parameters. (Revised the same day: the first answer reported the location as unsupported; live checks then showed that the place name in the URL works directly as the location, and that the conversion had wider bugs, which became feature 002.)
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Search within one category (Priority: P1)
@@ -62,7 +66,8 @@ The user knows a category by its name on the website ("PCs") but needs to know w
 **Acceptance Scenarios**:
 
 1. **Given** a Kleinanzeigen URL with the PCs category selected, **When** the user converts it, **Then** the category is listed among the supported search parameters.
-2. **Given** the converted parameters, **When** the user sends them as a search, **Then** the results match those of the original URL.
+2. **Given** the website URL for "Gaming PC" in PCs, within 200 km of Weilburg, at most 600 € (`/s-pcs/weilburg/preis::600/gaming-pc/k0c228l14447r200`), **When** the user converts it, **Then** search term, category, location, radius and price are all supported parameters and only the category's name remains unsupported.
+3. **Given** a converted URL whose only unsupported value is the category's name, **When** the user sends the converted parameters as a search, **Then** the total result count matches the website's count for the original URL.
 
 ---
 
@@ -88,6 +93,7 @@ Besides the basic search, the API offers a detailed search that takes the same f
 - **Top-level category**: The user passes a top-level category (e.g. "Elektronik"). Results include listings from all of its subcategories, as on the website.
 - **No results**: The filters together match nothing. The API returns an empty result list, not an error.
 - **Category without search term or location**: The API returns the category's newest listings nationwide.
+- **Website URL with category-specific filters**: A converted car URL with a brand filter reports the category as supported and the brand as unsupported. The converted search then returns more listings than the URL; the unsupported list tells the user so (feature 002, FR-008).
 - **Kleinanzeigen changes its category list**: A category that is renamed or removed behaves like an unknown category.
 
 ## Requirements *(mandatory)*
@@ -103,7 +109,7 @@ Besides the basic search, the API offers a detailed search that takes the same f
 - **FR-007**: The category MUST be given as the numeric category ID the Kleinanzeigen website uses in its search URLs (e.g. `228`). Category names MUST NOT be accepted.
 - **FR-008**: A malformed category value MUST be rejected with a validation error that names the invalid value.
 - **FR-009**: For a well-formed category ID that Kleinanzeigen does not recognise, the API MUST behave like the website: no error, and the same listings Kleinanzeigen shows, which are those of the search without the category.
-- **FR-010**: The URL-conversion request MUST report a URL's category as a supported search parameter.
+- **FR-010**: The URL-conversion request MUST report a URL's category ID as a supported search parameter, for every URL form that feature 002 reads. The category's name and category-specific filters stay unsupported.
 - **FR-011**: The category filter MUST be available on both live search endpoints, the basic search and the detailed search, with identical behaviour, including the FR-008 validation error and the FR-009 handling of unknown categories.
 - **FR-012**: The API documentation MUST describe the category filter, how to find a category's identifier, and give an example combining category, location, radius and price.
 
@@ -131,5 +137,6 @@ Besides the basic search, the API offers a detailed search that takes the same f
 - **Place names work together with a category (verified live on 2026-12-10)**: no translation of the location is needed. For "gaming pc" in category `228`, Kleinanzeigen reported 11,613 results nationwide; 6,115 within 200 km of Weilburg; 573 within 50 km; 13 within 10 km; and 2,935 within 200 km at most 600 €. Page 2 kept all filters.
 - **Kleinanzeigen silently drops unknown category IDs (verified live on 2026-12-10)**: a search with category `99999` is redirected to the same search without a category, with no error. Per FR-009 the API passes this through unchanged.
 - **The price filter can be silently ignored, depending on how the URL is built (verified live on 2026-12-10)**: Kleinanzeigen ignored the price limit in one tested URL form with a category (6,115 results, the same as with no limit), while other forms applied it correctly (2,936). Details are in [research.md](research.md) (R3). Because a dropped filter is silent, the acceptance test for User Story 2 must check that the price limit actually lowers the result count.
+- **Depends on feature 002 for User Story 3**: the URL-conversion request misreads the URLs the website produces (verified live on 2026-12-11, see [002's research](../002-convert-url-website-urls/research.md)). Feature 002 fixes that and must be merged before User Story 3 can be built. User Stories 1, 2 and 4 don't depend on it.
 - **Ambiguous place names are out of scope**: Kleinanzeigen already resolves names like "Neustadt" to one place without asking (here: Neustadt, Bremen). This happens today with or without a category and is not changed by this feature.
 - **Category identifiers are stable**: Kleinanzeigen's category identifiers change rarely, so users can reuse an identifier across many searches.

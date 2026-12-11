@@ -115,6 +115,7 @@ Each step ends in a working, tested state, so the work can stop or be reviewed a
 
 ### Step 4: Make `/convert-url` report the category
 
+- **Prerequisite**: feature [002](../002-convert-url-website-urls/spec.md) is merged; it makes `/convert-url` read website URLs correctly, including a category ID that shares the code part with a location (`k0c228l14447r200`). This step needs `/speckit-plan` to be re-run against it.
 - In [utils/parse_kleinanzeigen_url.py](../../utils/parse_kleinanzeigen_url.py), add `category_id` to `_MAPPED_SOURCE_KEYS` and copy it into `inserate_params`.
 - In [schemas.py](../../schemas.py), add `category_id: int | None` to `InserateParams` and remove it from `UnmappedParams`. Without the schema change FastAPI's response model silently drops the field.
 - Update `test_category_only` and `test_category_keys_not_in_inserate_params` in [tests/test_convert_url.py](../../tests/test_convert_url.py) (they currently expect `category_id` under `unmapped`). Add a test for the contract example.
