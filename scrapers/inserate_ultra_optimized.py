@@ -6,32 +6,34 @@ the best possible performance for multi-page scraping operations.
 """
 
 import asyncio
-import time
-import random
 import gc
 import json
-from datetime import datetime, date, timedelta
+import random
+import re
+import time
+from datetime import date, datetime, timedelta
+from typing import Any
 from urllib.parse import urlencode
-from typing import List, Dict, Any, Optional, Tuple
 
 from fastapi import HTTPException
 
-from utils.browser import OptimizedPlaywrightManager
-from utils.performance import PageMetrics, PerformanceTracker
-from utils.error_handling import (
-    ErrorLogger,
-    WarningManager,
-    error_handling_context,
-    ErrorSeverity,
-    ErrorContext,
-    ErrorClassifier,
-)
 from utils.asyncio_optimizations import (
+    EventLoopOptimizer,
     HighPerformanceTaskManager,
     MemoryOptimizedProcessor,
-    EventLoopOptimizer,
     monitor_slow_coroutines,
 )
+from utils.breadcrumb import TOTAL_RESULTS_SELECTOR, parse_breadcrumb
+from utils.browser import OptimizedPlaywrightManager
+from utils.error_handling import (
+    ErrorClassifier,
+    ErrorContext,
+    ErrorLogger,
+    ErrorSeverity,
+    WarningManager,
+    error_handling_context,
+)
+from utils.performance import PageMetrics, PerformanceTracker
 
 
 def _page_has_old_listings(results: list, min_publish_date: datetime) -> bool:
@@ -57,7 +59,21 @@ def _filter_by_min_publish_date(results: list, min_publish_date: datetime) -> li
     return out
 
 
-def _parse_kleinanzeigen_date(text: str) -> Optional[str]:
+def _dedupe_by_adid(results: list[dict]) -> list[dict]:
+    """Drop repeat listings — top ads can appear on multiple pages."""
+    seen = set()
+    out = []
+    for r in results:
+        adid = r.get("adid")
+        if adid is not None:
+            if adid in seen:
+                continue
+            seen.add(adid)
+        out.append(r)
+    return out
+
+
+def _parse_kleinanzeigen_date(text: str) -> str | None:
     """Convert a Kleinanzeigen listing date string to an ISO 8601 datetime string.
 
     Handles three formats:
@@ -100,13 +116,13 @@ def _decode_astro_value(value: Any) -> Any:
     return value
 
 
-def _parse_ad_previews(raw_props: List[str]) -> Dict[str, Dict[str, Any]]:
+def _parse_ad_previews(raw_props: list[str]) -> dict[str, dict[str, Any]]:
     """Map adid -> ad preview data from the search page's Astro island props.
 
     The preview data carries 'sortingDate' and 'topAd' for every listing,
     including top ads whose cards show no date (issue #36).
     """
-    previews: Dict[str, Dict[str, Any]] = {}
+    previews: dict[str, dict[str, Any]] = {}
 
     def collect(node: Any) -> None:
         if isinstance(node, dict):
@@ -121,7 +137,7 @@ def _parse_ad_previews(raw_props: List[str]) -> Dict[str, Dict[str, Any]]:
     for raw in raw_props:
         try:
             props = json.loads(raw)
-        except (TypeError, ValueError):
+        except TypeError, ValueError:
             continue
         if isinstance(props, dict):
             collect({k: _decode_astro_value(v) for k, v in props.items()})
@@ -144,6 +160,22 @@ def _clean_location_text(text: str) -> str:
             value = value[len(bad) :].strip(" :-|•")
 
     return value.strip()
+
+
+_DISTANCE_RE = re.compile(r"\s*\((\d+(?:[.,]\d+)?)\s*km\)\s*$")
+
+
+def _split_location_distance(text: str) -> tuple[str, float | None]:
+    """Split a trailing '(N km)' distance off a cleaned location string.
+
+    Accepts integer and decimal distances ('(12 km)', '(12,5 km)').
+    Returns (location, distance_km); distance_km is None when absent.
+    """
+    match = _DISTANCE_RE.search(text)
+    if not match:
+        return text, None
+    distance = float(match.group(1).replace(",", "."))
+    return text[: match.start()].strip(), distance
 
 
 class UltraOptimizedScraper:
@@ -172,7 +204,7 @@ class UltraOptimizedScraper:
         EventLoopOptimizer.setup_uvloop()
 
     @monitor_slow_coroutines(threshold=0.5)
-    async def extract_ads_optimized(self, page) -> List[Dict[str, Any]]:
+    async def extract_ads_optimized(self, page) -> list[dict[str, Any]]:
         """
         Optimized ad extraction with memory management.
 
@@ -216,7 +248,7 @@ class UltraOptimizedScraper:
         except Exception as e:
             raise HTTPException(status_code=500, detail=str(e))
 
-    async def _get_ad_previews(self, page) -> Dict[str, Dict[str, Any]]:
+    async def _get_ad_previews(self, page) -> dict[str, dict[str, Any]]:
         """Read the per-ad preview data embedded in the page's Astro islands."""
         try:
             raw_props = await page.evaluate(
@@ -230,8 +262,8 @@ class UltraOptimizedScraper:
         return _parse_ad_previews(raw_props or [])
 
     async def _extract_single_ad(
-        self, article, previews: Optional[Dict[str, Dict[str, Any]]] = None
-    ) -> Dict[str, Any]:
+        self, article, previews: dict[str, dict[str, Any]] | None = None
+    ) -> dict[str, Any]:
         """Extract data from a single ad article element."""
         try:
             data_adid = await article.get_attribute("data-adid")
@@ -303,9 +335,13 @@ class UltraOptimizedScraper:
                         .map(line => line.trim())
                         .filter(Boolean);
 
-                    const zipLine = lines.find(line => /\\b\\d{5}\\b/.test(line));
-                    if (zipLine) {
-                        return zipLine;
+                    const zipIdx = lines.findIndex(line => /\\b\\d{5}\\b/.test(line));
+                    if (zipIdx !== -1) {
+                        let loc = lines[zipIdx];
+                        if (zipIdx + 1 < lines.length && /^\\(\\d+(?:[.,]\\d+)?\\s*km\\)$/.test(lines[zipIdx + 1])) {
+                            loc += " " + lines[zipIdx + 1];
+                        }
+                        return loc;
                     }
 
                     return "";
@@ -369,8 +405,10 @@ class UltraOptimizedScraper:
                     sorting_date if isinstance(sorting_date, str) else ""
                 )
 
-            location_text = _clean_location_text(
-                location_raw if isinstance(location_raw, str) else ""
+            location_text, distance_km = _split_location_distance(
+                _clean_location_text(
+                    location_raw if isinstance(location_raw, str) else ""
+                )
             )
 
             return {
@@ -379,6 +417,7 @@ class UltraOptimizedScraper:
                 "title": title_text if isinstance(title_text, str) else "",
                 "price": price_text,
                 "location": location_text,
+                "distance_km": distance_km,
                 "description": description_text
                 if isinstance(description_text, str)
                 else "",
@@ -410,8 +449,8 @@ class UltraOptimizedScraper:
         url: str,
         page_num: int,
         retry_count: int = 2,
-        extra_selectors: Dict[str, str] = None,
-    ) -> Tuple[List[Dict], PageMetrics, Dict[str, str]]:
+        extra_selectors: dict[str, str] = None,
+    ) -> tuple[list[dict], PageMetrics, dict[str, str]]:
         """
         Ultra-optimized page fetching with all performance enhancements.
 
@@ -442,20 +481,14 @@ class UltraOptimizedScraper:
                     # Optimized page loading with minimal wait
                     await page.goto(url, timeout=60000, wait_until="domcontentloaded")
 
-                    # Wait for essential content only
-                    try:
-                        await page.wait_for_selector(
-                            ".ad-listitem", timeout=5000, state="visible"
-                        )
-                    except Exception:
-                        # Continue even if selector not found - might be empty page
-                        pass
+                    # Listings are server-rendered in the HTML, so they are
+                    # already in the DOM at domcontentloaded; no extra wait.
 
                     # Extract ads with optimized method
                     results = await self.extract_ads_optimized(page)
 
                     # Extract any caller-requested selectors from the same page
-                    extras: Dict[str, str] = {}
+                    extras: dict[str, str] = {}
                     if extra_selectors:
                         for key, selector in extra_selectors.items():
                             try:
@@ -534,9 +567,10 @@ class UltraOptimizedScraper:
         radius: int = None,
         min_price: int = None,
         max_price: int = None,
+        page: int = 1,
         page_count: int = 1,
         min_publish_date: datetime = None,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """
         Ultra-optimized multi-page scraping with all performance enhancements.
 
@@ -580,59 +614,106 @@ class UltraOptimizedScraper:
                 + param_string
             )
 
-            # Create page fetch tasks
+            # Create page fetch tasks; the first page also grabs the
+            # breadcrumb so we learn the real result/page count up front.
+            pages_dispatched = 0
+
             async def create_page_task(page_num: int):
+                nonlocal pages_dispatched
+                pages_dispatched += 1
                 url = search_url.format(page=page_num)
-                return await self.ultra_optimized_fetch_page(url, page_num)
+                return await self.ultra_optimized_fetch_page(
+                    url,
+                    page_num,
+                    extra_selectors=(
+                        TOTAL_RESULTS_SELECTOR if page_num == page else None
+                    ),
+                )
 
-            # Use memory-optimized batch processing
-            page_numbers = list(range(1, page_count + 1))
-
-            # Process in optimal batches to balance speed and memory
-            batch_size = min(8, page_count)  # Optimal batch size based on testing
-            all_results = []
-            all_metrics = []
+            page_numbers = list(range(page, page + page_count))
+            all_results: list[dict] = []
+            all_metrics: list[PageMetrics] = []
+            total_results: int | None = None
+            total_pages: int | None = None
             stop_early = False
 
-            for i in range(0, len(page_numbers), batch_size):
+            def _process_page_result(result) -> bool:
+                """Fold one fetch result into the aggregates.
+
+                Returns True when no further pages should be requested.
+                """
+                nonlocal total_results, total_pages
+                if isinstance(result, Exception):
+                    logger.log_error(
+                        ErrorClassifier.classify_exception(
+                            result,
+                            ErrorContext(operation="batch_processing"),
+                            "batch_execution",
+                        )
+                    )
+                    return False
+
+                page_results, page_metrics, extras = result
+
+                if total_results is None and "breadcrump_summary" in extras:
+                    total_results, total_pages = parse_breadcrumb(
+                        extras["breadcrump_summary"]
+                    )
+                    if total_results is not None:
+                        logger.logger.info(
+                            f"[OVERVIEW] breadcrumb: {total_results} results → "
+                            f"{total_pages} page(s) available"
+                        )
+
+                all_metrics.append(page_metrics)
+                tracker.add_page_metric(page_metrics)
+
+                if not page_results:
+                    logger.logger.info(
+                        f"[OVERVIEW] page {page_metrics.page_number} returned no "
+                        "results — stopping early"
+                    )
+                    # Only a successfully loaded empty page means we are past
+                    # the end; a failed fetch says nothing about later pages.
+                    return bool(page_metrics.success)
+
+                if min_publish_date:
+                    stop = _page_has_old_listings(page_results, min_publish_date)
+                    page_results = _filter_by_min_publish_date(
+                        page_results, min_publish_date
+                    )
+                    all_results.extend(page_results)
+                    return stop
+
+                all_results.extend(page_results)
+                return False
+
+            # First page alone: its breadcrumb clamps the remaining range
+            # before we spend requests on pages that don't exist.
+            if page_numbers:
+                stop_early = _process_page_result(
+                    await create_page_task(page_numbers[0])
+                )
+
+            remaining = [
+                p for p in page_numbers[1:] if total_pages is None or p <= total_pages
+            ]
+
+            # Process the rest in batches to balance speed and memory.
+            batch_size = min(8, len(remaining)) or 1
+            for i in range(0, len(remaining), batch_size):
                 if stop_early:
                     break
 
-                batch_pages = page_numbers[i : i + batch_size]
-
-                # Create tasks for this batch
-                batch_tasks = [create_page_task(page_num) for page_num in batch_pages]
-
-                # Execute batch with task manager
+                batch_pages = remaining[i : i + batch_size]
+                batch_tasks = [create_page_task(p) for p in batch_pages]
                 batch_results = await self.task_manager.gather_with_limit(
                     batch_tasks, return_exceptions=True
                 )
 
-                # Process batch results
                 for result in batch_results:
-                    if isinstance(result, Exception):
-                        logger.log_error(
-                            ErrorClassifier.classify_exception(
-                                result,
-                                ErrorContext(operation="batch_processing"),
-                                "batch_execution",
-                            )
-                        )
-                        continue
-
-                    page_results, page_metrics, _ = result
-
-                    if min_publish_date and _page_has_old_listings(
-                        page_results, min_publish_date
-                    ):
-                        page_results = _filter_by_min_publish_date(
-                            page_results, min_publish_date
-                        )
+                    if _process_page_result(result):
                         stop_early = True
-
-                    all_results.extend(page_results)
-                    all_metrics.append(page_metrics)
-                    tracker.add_page_metric(page_metrics)
 
                 # Memory cleanup between batches
                 gc.collect()
@@ -683,11 +764,15 @@ class UltraOptimizedScraper:
                 duration=request_metrics.total_time,
             )
 
+            all_results = _dedupe_by_adid(all_results)
+
             # Prepare ultra-comprehensive response
             response = {
                 "success": True,
                 "results": all_results,
                 "unique_results": len(all_results),
+                "page": page,
+                "pages_fetched": pages_dispatched,
                 "time_taken": round(request_metrics.total_time, 3),
                 "performance_metrics": {
                     **request_metrics.to_dict(),
@@ -707,6 +792,10 @@ class UltraOptimizedScraper:
                     "automatic_gc",
                 ],
             }
+
+            if total_results is not None:
+                response["total_results"] = total_results
+                response["total_pages"] = total_pages
 
             # Add warning information if present
             warnings = warning_manager.get_warnings()
@@ -739,9 +828,10 @@ async def ultra_optimized_scrape_inserate(
     radius: int = None,
     min_price: int = None,
     max_price: int = None,
+    page: int = 1,
     page_count: int = 1,
     min_publish_date: datetime = None,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """
     Direct function for ultra-optimized scraping.
 
@@ -761,6 +851,7 @@ async def ultra_optimized_scrape_inserate(
             radius=radius,
             min_price=min_price,
             max_price=max_price,
+            page=page,
             page_count=page_count,
             min_publish_date=min_publish_date,
         )
