@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-10
 
-**Status**: Implemented, not yet merged
+**Status**: Implemented (PR #5 spec, PR #10; merged 2026-12-27)
 
 **Input**: User description: "we want to extend the api request that it automatically also includes a filter by category."
 
