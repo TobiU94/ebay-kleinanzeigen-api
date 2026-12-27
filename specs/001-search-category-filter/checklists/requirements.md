@@ -34,4 +34,4 @@
 - Validation passed on the first iteration.
 - The product is an API, so the spec names API-level concepts (search request, URL-conversion request, Kleinanzeigen category identifiers). These describe what users interact with, not how it is built; no languages, frameworks or code structure are named.
 - No clarification markers were needed. Three interpretation choices are recorded under Assumptions instead: what "automatically" means, identifying categories by ID rather than name, and leaving category-specific filters out of scope. `/speckit-clarify` can revisit them.
-- One open technical risk (location filtering once a category is selected) is recorded under Assumptions for `/speckit-plan` to resolve.
+- The technical risk noted at first (location filtering once a category is selected) is resolved: it works, see research.md, R2.

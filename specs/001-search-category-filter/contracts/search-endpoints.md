@@ -38,19 +38,4 @@ https://www.kleinanzeigen.de/s-preis::600/s-seite:2/c228?keywords=Gaming+PC&loca
 
 ## `POST /convert-url`
 
-### Changed response
-
-`category_id` moves from `unmapped` into `inserate_params`, so the result can be sent straight to `GET /inserate`.
-
-```json
-// request
-{"url": "https://www.kleinanzeigen.de/s-pcs/preis::600/gaming-pc/k0c228"}
-
-// response
-{
-  "inserate_params": {"query": "gaming pc", "max_price": 600, "category_id": 228, "page": 1, "page_count": 1},
-  "unmapped": {"category_slug": "s-pcs"}
-}
-```
-
-This is a visible change for anyone reading `unmapped.category_id`; it goes into the README changelog.
+Unchanged. `category_id` stays under `unmapped` (spec, FR-010 deferred).

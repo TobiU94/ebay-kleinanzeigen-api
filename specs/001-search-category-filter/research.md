@@ -55,6 +55,8 @@ All 27 listing links on the `c228` result page end in `-228-<location>`, so the 
 
 **Rationale**: `/s-preis::600/seite:1/c99999?keywords=Gaming+PC&locationStr=Weilburg&radius=200` is redirected to `/s-weilburg/preis::600/gaming-pc/k0l14447r200` and returns 7,441 results, the same search without the category. The page fetch already follows redirects, so the API automatically behaves like the website.
 
+**Several pages (live, 2026-12-27)**: The redirect keeps the page number. `/s-preis::600/s-seite:{n}/c99999?keywords=Gaming+PC&locationStr=Weilburg&radius=200` went to `/s-weilburg/preis::600/seite:2/gaming-pc/k0l14447r200` for page 2 and to `…/seite:3/…` for page 3. Pages 1 to 3 showed 1–25, 26–50 and 51–75 of 7,213; pages 1 and 2, and pages 2 and 3, had no listings in common. In the same session, `c228` with the price limit gave 2,762, the same as the search form, and 5,830 without the limit.
+
 ## R5. Where is the change made?
 
 **Decision**: Move the URL building into one pure function shared by both search endpoints.
@@ -69,6 +71,8 @@ All 27 listing links on the `c228` result page end in `-228-<location>`, so the 
 
 **Rationale**: Kleinanzeigen's listing links have the form `/s-anzeige/{slug}/{adid}-{category_id}-{location_id}` (already documented in the README). For a parent category such as `161`, links carry the subcategory's ID, so the check only works for leaf categories. The live tests use `228`.
 
+For a parent category, compare result counts instead: it must return more than one of its subcategories and less than a search without a category. Live on 2026-12-27, `/s-seite:1/c161?keywords=Gaming+PC&locationStr=Weilburg&radius=200` gave 10,518; the same search gave 5,826 in `c228` and 10,684 without a category. The first `c161` page held 22 listings from `228`, 4 from `225` and 1 from `173`, none with `161`.
+
 ## R7. How are malformed category values rejected (FR-008)?
 
 **Decision**: Declare the parameter as an optional integer with a minimum of 1 using the web framework's built-in validation. Non-numbers, `0` and negative numbers get the framework's standard 422 response, which names the parameter and the problem.
@@ -77,6 +81,8 @@ All 27 listing links on the `c228` result page end in `-228-<location>`, so the 
 
 ## R8. How do users get from a website URL to the category ID?
 
-**Decision**: Through `POST /convert-url`, once feature [002](../002-convert-url-website-urls/spec.md) has made it read website URLs correctly. This feature then only moves `category_id` from `unmapped` to `inserate_params`.
+**Decision**: They read it off the URL: the number after `c` in the last path part, e.g. `228` in `/s-pcs/weilburg/preis::600/gaming-pc/k0c228l14447r200`. The README explains this. `POST /convert-url` stays unchanged.
 
-**Rationale**: Live checks on 2026-12-11 showed that the current conversion misreads every URL the website produces when a place is set (the category ID is lost when it shares the code part with the location, `k0c228l14447r200`) and returns search terms in a form that finds different listings. The findings are in [002's research.md](../002-convert-url-website-urls/research.md); fixing them is a separate concern and a prerequisite for User Story 3.
+**Rationale**: It needs no code, and every website URL with a category selected contains the ID.
+
+**Alternatives considered**: Reporting the ID through `POST /convert-url`. Live checks on 2026-12-11 showed that it misreads the URLs the website produces when a place is set, including the category ID. Fixing that is feature 002 (`002-convert-url-website-urls`), which is on hold, so this part is deferred.
