@@ -6,11 +6,13 @@ Run with:
   pytest tests/test_category_param.py -v
 """
 
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
 
+import routers.inserate_detailed_ultra as detailed_router
 import routers.inserate_ultra as inserate_router
 from main import app
 from scrapers.inserate_ultra_optimized import ultra_optimized_scrape_inserate
@@ -101,6 +103,36 @@ def test_unexpected_search_error_is_logged(client, monkeypatch, caplog, path, ro
     [record] = [r for r in caplog.records if r.name == router.__name__]
     assert record.levelname == "ERROR"
     assert "search broke" in str(record.exc_info[1])
+
+
+async def test_failed_listing_details_are_logged(monkeypatch, caplog):
+    async def search_stub(**kwargs: Any) -> dict[str, Any]:
+        listings = [{"adid": "111"}, {"adid": "222"}]
+        return {"success": True, "results": listings, "time_taken": 0.1}
+
+    async def details_stub(
+        browser_manager: object, listing_id: str, **kwargs: Any
+    ) -> dict[str, Any]:
+        if listing_id == "222":
+            raise RuntimeError("details broke")
+        return {"success": True, "data": {"id": listing_id}, "time_taken": 0.1}
+
+    monkeypatch.setattr(detailed_router, "ultra_optimized_scrape_inserate", search_stub)
+    monkeypatch.setattr(detailed_router, "get_inserate_details_optimized", details_stub)
+
+    # Called directly: test_response_schema.py covers the full response shape.
+    state = SimpleNamespace(browser_manager=object())
+    request = SimpleNamespace(app=SimpleNamespace(state=state))
+    body = await detailed_router.get_inserate_with_details(
+        request, page=1, page_count=1, max_concurrent_details=5
+    )
+
+    assert [listing["adid"] for listing in body["data"]] == ["111"]
+    assert body["performance_metrics"]["listings_found"] == 2
+    assert body["performance_metrics"]["details_fetched"] == 1
+    [record] = [r for r in caplog.records if r.name == detailed_router.__name__]
+    assert "222" in record.getMessage()
+    assert "details broke" in str(record.exc_info[1])
 
 
 async def test_category_and_filters_apply_to_every_page(
