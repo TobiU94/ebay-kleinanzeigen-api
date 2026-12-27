@@ -72,11 +72,11 @@
 
 **Independent Test**: A pull request that only breaks `.devcontainer/Dockerfile` makes the checks fail (quickstart scenario 4).
 
-- [ ] T010 [US2] Create the local action `.github/actions/build-devcontainer/action.yml`: set up Buildx, build `.devcontainer/Dockerfile` with the runner's user ID as `USER_UID`, and load the image under a fixed name. It reads the cache of its own scope and writes it only if an input says so (research R3, R4)
-- [ ] T011 [US2] In `.github/workflows/ci.yml`, use this action in the `devcontainer` job, which writes the cache only on pushes to `develop` and `main`
-- [ ] T012 [US2] In `.github/workflows/ci.yml`, give `production-image` its own cache scope, written only on pushes to `develop` and `main`; `publish` only reads it
-- [ ] T013 [US2] In `.github/workflows/ci.yml`, change `test` to build the image with the action and run `uv run --frozen pytest -q` in it, with the repository mounted; remove the Python, uv and Chromium setup steps (FR-004)
-- [ ] T014 [US2] In `.github/workflows/ci.yml`, change `lint` the same way to run `uv run --frozen pre-commit run --all-files --show-diff-on-failure`; remove the Python setup, the pre-commit cache and `pre-commit/action` (FR-004)
+- [X] T010 [US2] Create the local action `.github/actions/build-devcontainer/action.yml`: set up Buildx, build `.devcontainer/Dockerfile` with the runner's user ID as `USER_UID`, and load the image under a fixed name. It reads the cache of its own scope and writes it only if an input says so (research R3, R4)
+- [X] T011 [US2] In `.github/workflows/ci.yml`, use this action in the `devcontainer` job, which writes the cache only on pushes to `develop` and `main`
+- [X] T012 [US2] In `.github/workflows/ci.yml`, give `production-image` its own cache scope, written only on pushes to `develop` and `main`; `publish` only reads it
+- [X] T013 [US2] In `.github/workflows/ci.yml`, change `test` to build the image with the action and run `uv run --frozen pytest -q` in it, with the repository mounted; remove the Python, uv and Chromium setup steps (FR-004)
+- [X] T014 [US2] In `.github/workflows/ci.yml`, change `lint` the same way to run `uv run --frozen pre-commit run --all-files --show-diff-on-failure`; remove the Python setup, the pre-commit cache and `pre-commit/action` (FR-004)
 - [ ] T015 [US2] Run lint as in T002, commit, push the branch and open the pull request into `develop`. Do quickstart scenario 1, and record the test numbers from GitHub and from the devcontainer for the same commit in `specs/004-ci-for-develop/research.md`; they must match (SC-003). Merge the latest `develop` into the branch before comparing, because GitHub tests the branch already merged with `develop`. If no run starts, look at the repository's Actions tab first (research R1)
 
 **Checkpoint**: The feature's own pull request shows four passed checks.

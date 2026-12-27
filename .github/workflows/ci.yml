@@ -20,6 +20,8 @@ permissions:
 env:
   REGISTRY: ghcr.io
   IMAGE_NAME: ${{ github.repository }}
+  # Pull requests can't share caches with each other, so only develop and main fill the limited space.
+  WRITE_CACHE: ${{ github.event_name == 'push' && github.ref_type == 'branch' }}
 
 # The rulesets for develop and main require the first four jobs by name. Renaming one blocks every
 # merge until the rulesets are updated (specs/004-ci-for-develop/contracts/checks.md).
@@ -30,41 +32,27 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.14'
-
-      - name: Set up pre-commit cache
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/pre-commit
-          key: pre-commit-${{ hashFiles('.pre-commit-config.yaml') }}
-          restore-keys: |
-            pre-commit-
+      - name: Build development container
+        uses: ./.github/actions/build-devcontainer
 
       - name: Run pre-commit
-        uses: pre-commit/action@v3.0.1
+        run: >-
+          docker run --rm -v "$GITHUB_WORKSPACE:/workspaces/repo" -w /workspaces/repo devcontainer
+          uv run --frozen pre-commit run --all-files --show-diff-on-failure
 
   test:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
-      - name: Install uv
-        uses: astral-sh/setup-uv@v6
-        with:
-          python-version: '3.14'
-          enable-cache: true
 
-      - name: Install dependencies
-        run: uv sync --frozen
-
-      - name: Install Playwright Chromium
-        run: uv run playwright install --with-deps chromium --only-shell
+      - name: Build development container
+        uses: ./.github/actions/build-devcontainer
 
       - name: Run tests
-        run: uv run pytest -q
+        run: >-
+          docker run --rm -v "$GITHUB_WORKSPACE:/workspaces/repo" -w /workspaces/repo devcontainer
+          uv run --frozen pytest -q
 
   devcontainer:
     runs-on: ubuntu-latest
@@ -72,15 +60,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
 
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
-
       - name: Build development container
-        uses: docker/build-push-action@v7
+        uses: ./.github/actions/build-devcontainer
         with:
-          context: .
-          file: .devcontainer/Dockerfile
-          push: false
+          write-cache: ${{ env.WRITE_CACHE }}
 
   production-image:
     runs-on: ubuntu-latest
@@ -96,8 +79,8 @@ jobs:
         with:
           context: .
           push: false
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: type=gha,scope=production-image
+          cache-to: ${{ env.WRITE_CACHE == 'true' && 'type=gha,mode=max,scope=production-image' || '' }}
 
   publish:
     needs: [lint, test, devcontainer, production-image]
@@ -139,4 +122,4 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
+          cache-from: type=gha,scope=production-image
