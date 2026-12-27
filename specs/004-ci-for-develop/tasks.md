@@ -43,8 +43,8 @@
 
 ### Publishing
 
-- [ ] T003 In `.github/workflows/ci.yml`, replace the `build` job with `production-image`, which builds the root `Dockerfile` with `push: false`, has no registry login and no `packages: write`, and doesn't wait for other jobs
-- [ ] T004 In `.github/workflows/ci.yml`, add a `publish` job that needs `test`, `lint` and `production-image`, runs only for a push to `main` or a `v*.*.*` tag, and is the only job with `packages: write`, the registry login and the image tags from the old `build` job (FR-005, FR-006)
+- [X] T003 In `.github/workflows/ci.yml`, replace the `build` job with `production-image`, which builds the root `Dockerfile` with `push: false`, has no registry login and no `packages: write`, and doesn't wait for other jobs
+- [X] T004 In `.github/workflows/ci.yml`, add a `publish` job that needs `test`, `lint` and `production-image`, runs only for a push to `main` or a `v*.*.*` tag, and is the only job with `packages: write`, the registry login and the image tags from the old `build` job (FR-005, FR-006)
 
 **Checkpoint**: Images are published for the same events as before, and by one job only.
 
