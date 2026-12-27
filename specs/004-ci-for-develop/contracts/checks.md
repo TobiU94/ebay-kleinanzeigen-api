@@ -7,7 +7,7 @@ The workflow and the GitHub settings are connected only by the check names. Rena
 | Check name | Passes when |
 |---|---|
 | `test` | `uv run pytest -q` passes in the devcontainer |
-| `lint` | `uv run pre-commit run --all-files` passes in the devcontainer |
+| `lint` | `uv run pre-commit run --all-files` passes in the devcontainer; this includes valid JSON in `devcontainer.json` |
 | `devcontainer` | `.devcontainer/Dockerfile` builds |
 | `production-image` | The root `Dockerfile` builds; nothing is published |
 
@@ -26,6 +26,8 @@ The workflow and the GitHub settings are connected only by the check names. Rena
 |---|---|---|
 | Require a pull request, 0 approvals | On | On |
 | Block force pushes | On | On |
+| Restrict deletions | On | On |
+| Allowed merge methods | Squash (features) and merge commit (everything else) | Merge commit only |
 | Require the four checks | On, once this feature is merged | On, after the first release with the new workflow |
 | Require branches to be up to date | Off | Off |
 | Require linear history | Off | Off |

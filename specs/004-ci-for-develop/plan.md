@@ -21,6 +21,8 @@ Each stage is useful by itself and is finished before the next one starts.
 | 5. Protect `develop` | Turn on the ruleset for `develop`, with the four checks required. | A failed check blocks the merge and a direct push is refused (user story 3). | Owner |
 | 6. Protect `main` | Refuse direct and force pushes right away. Require the four checks once the first release has brought the new workflow to `main`. | The same holds for `main`. | Owner |
 
+**Update (2026-12-27, after planning)**: The owner has already created the rulesets for `develop` and `main`, without required checks, and limited the merge methods. What remains of stages 5 and 6 is requiring the four checks.
+
 **The order matters in two places**:
 
 - Protection comes after the checks. A required check that never reports blocks every merge.
@@ -44,7 +46,7 @@ Each stage is useful by itself and is finished before the next one starts.
 
 **Constraints**: Pull requests get no publishing rights (FR-005). The checks don't contact Kleinanzeigen (FR-007).
 
-**Scale/Scope**: 1 workflow changed, 1 small shared action added, 1 document updated; no application code
+**Scale/Scope**: 1 workflow changed, 1 small shared action added, 1 test file and the pre-commit configuration corrected, 1 document updated; no application code
 
 ## Constitution Check
 
@@ -54,7 +56,7 @@ Checked against constitution v1.2.0.
 
 | Principle | Status | How the plan meets it |
 |---|---|---|
-| I. Test-First | Justified deviation | No Python behaviour changes. The requirements are proven with deliberately broken pull requests instead of pytest tests; see Complexity Tracking. |
+| I. Test-First | Justified deviation | The two corrections in `tests/test_extract_ads_astro.py` (R9) start with a failing test, which also covers FR-007. The other requirements are proven with deliberately broken pull requests instead of pytest tests; see Complexity Tracking. |
 | II. Clean Code | Pass | One job per check, with a name that says what it checks. |
 | III. SOLID | Pass | Checking and publishing become separate jobs. |
 | IV. DRY | Pass | The devcontainer build is defined once and used by three jobs. Versions stay in `.devcontainer/` and `.python-version`; the workflow no longer names a Python version. |
@@ -73,7 +75,7 @@ Checked against constitution v1.2.0.
 specs/004-ci-for-develop/
 ├── spec.md
 ├── plan.md               # this file
-├── research.md           # findings and decisions R1–R8
+├── research.md           # findings and decisions R1–R10
 ├── quickstart.md         # how to prove that it works
 ├── contracts/
 │   └── checks.md         # check names, triggers and protection settings
@@ -93,6 +95,9 @@ There is no `data-model.md`, because the feature has no data.
 └── actions/
     └── build-devcontainer/
         └── action.yml            # NEW: builds the devcontainer image; used by three jobs
+tests/
+└── test_extract_ads_astro.py     # block outside requests; fail instead of skip without a browser
+.pre-commit-config.yaml           # check that JSON files are valid
 CONTRIBUTING.md                   # checks, owner settings, emergency procedure
 ```
 
@@ -106,9 +111,11 @@ CONTRIBUTING.md                   # checks, owner settings, emergency procedure
 | The workflow has never run in this fork, and the reason isn't fully explained (R1). | The pull request for this feature is the first real test. Protection waits until it has worked. |
 | Two image builds take longer than 10 minutes. | The jobs run in parallel and use a cache (R4). If a run is still too slow, stage 3 shows which part to improve. |
 | The runner's user can't write to the mounted repository inside the container. | Build the image with the runner's user ID, which the Dockerfile already supports (R3). |
+| Upstream changes its own `ci.yml`, and a sync reports a conflict or brings back the old jobs. | CONTRIBUTING.md says to keep our version and only carry over useful changes, such as newer tool versions. |
+| A mistake in `devcontainer.json` goes unnoticed, because the check only builds the Dockerfile. | Lint checks that the file is valid JSON (R10). A valid file with a wrong setting is still only noticed when someone opens the container. |
 
 ## Complexity Tracking
 
 | Violation | Why Needed | Simpler Alternative Rejected Because |
 |-----------|------------|-------------------------------------|
-| No named pytest test per requirement (Principle I) | The behaviour lives in GitHub: triggers, check results, blocked merges. Offline tests can't observe it. Each requirement is mapped to a scenario in quickstart.md. | A test that reads `ci.yml` would only repeat the file's content. It would pass even if GitHub never started a run. |
+| No named pytest test per requirement, except FR-007 (Principle I) | The behaviour lives in GitHub: triggers, check results, blocked merges. Offline tests can't observe it. Each requirement is mapped to a scenario in quickstart.md. | A test that reads `ci.yml` would only repeat the file's content. It would pass even if GitHub never started a run. |

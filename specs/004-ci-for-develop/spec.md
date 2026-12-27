@@ -114,6 +114,7 @@ The owner is about to merge, but a check has failed or is still running. The mer
   - GitHub reports 0 runs for this repository. Why is not yet confirmed; the most likely reason is that automatic runs aren't enabled for the fork, or that nothing has been pushed to `main` since the fork was made.
   - Tests and lint run in a separately assembled environment, not in the development container, which is never built.
   - Neither `main` nor `develop` is protected.
+- **Update (2026-12-27, after planning)**: Automatic runs are enabled for the repository (research.md, R1). Both branches now have an active ruleset that requires a pull request and refuses direct pushes, force pushes and deletion. The four checks still have to be made required.
 - **The owner makes the settings**: Enabling automatic runs and protecting branches are settings on GitHub that only the owner can change. This feature describes them.
 - **Normally no spec would be needed**: The constitution exempts CI changes. This one exists so the topic isn't forgotten and can be picked up later.
 - **Out of scope**: running the live tests automatically, automatic releases, and changes to the API.

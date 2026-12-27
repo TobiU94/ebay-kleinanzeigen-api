@@ -32,7 +32,7 @@ Repository state read from the GitHub API on 2026-12-27.
 
 **Findings**: In the devcontainer on the development machine (24 cores), the offline tests took 13 seconds (86 passed) and lint took 21 seconds in a fresh clone, including the download of its tools. The image builds will therefore take most of the time. They couldn't be measured here, because Docker isn't available inside the devcontainer.
 
-**Decision**: Run the jobs in parallel and cache the image layers, with a separate cache for each image. Only runs on `develop` and `main` write to the cache; pull requests just read it. Cancel a pull request's outdated run when a new commit arrives. Measure the first run and a cached run in stage 3.
+**Decision**: Run the jobs in parallel and cache the image layers, with a separate cache for each image. Only runs on `develop` and `main` write to the cache; pull requests just read it. Cancel a pull request's outdated run when a new commit arrives. Every other run gets its own concurrency group: in a shared group only one run can wait, and GitHub drops it when another one arrives. Measure the first run and a cached run in stage 3.
 
 **Rationale**: A pull request can read the caches of its target branch and of the default branch, but not those of other pull requests. Writing a cache per pull request would use up the 10 GB limit without helping others.
 
@@ -59,6 +59,20 @@ Repository state read from the GitHub API on 2026-12-27.
 ## R8. Outside contributors
 
 **Finding**: The repository is already set to require approval for first-time contributors, which is what the spec asks for. The owner only has to leave it that way.
+
+## R9. Are the offline tests really offline?
+
+**Findings** (2026-12-27): Not quite. `tests/test_extract_ads_astro.py` opens a saved results page in Chromium, and the browser requests three images from `img.kleinanzeigen.de`. With Python's own network access blocked, all 86 offline tests pass without a single attempt to connect. The same file skips its tests if Chromium can't start, so `test` could pass without having tested the extraction.
+
+**Decision**: The test's browser blocks every request, and a missing browser makes the tests fail.
+
+**Alternatives considered**: Removing the image links from the saved page would solve only this case and make the copy less faithful. Failing only on GitHub would give different results in different places, against user story 2.
+
+## R10. What about `devcontainer.json`?
+
+**Decision**: Add the `check-json` hook from the pre-commit collection already in use. It finds syntax errors, but not wrong settings.
+
+**Alternatives considered**: Starting the container with the official devcontainer tool finds more, but adds a dependency and time for a short file that rarely changes. The file can no longer contain comments; it has none today.
 
 ## Sources
 
