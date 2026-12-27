@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-27
 
-**Status**: Draft. To be continued with `/speckit-plan` once feature 001 is merged.
+**Status**: Clarified. Next step is `/speckit-plan`.
 
 **Input**: User description: "Add a new endpoint GET /categories that returns all Kleinanzeigen categories (ID, name, parent category, path such as "Elektronik > PCs"), so that client applications, in particular a bot that translates user instructions into searches, can choose a valid category ID for the basic and the detailed search. The client picks the category itself; the API does not guess, and embeddings or semantic matching are out of scope."
 
@@ -13,6 +13,10 @@
 ### Session 2026-12-27
 
 - Q: Should a search tell the client that its category ID doesn't exist? → A: Yes, with a warning in the response. The results stay the same as on the website, and there is no error. This adds to feature 001 (FR-009), where such a search gives no hint.
+- Q: How should the list handle categories that appear twice on the website but return the same listings? → A: List both as ordinary entries, as the website does, and document that listings may carry the other entry's ID.
+- Q: Should a search with a category ID read the category list if there is no list yet or it is older than 24 hours? → A: Yes, at the same time as the search. If reading fails, the search uses the older list, or returns its results without a warning if there is none.
+- Q: How soon should the API try again after it failed to read the overview? → A: After 5 minutes, at the first request that needs the list.
+- Q: How should the API recognise that it read only part of the category list? → A: By checking the page's structure: every entry has an ID and a name, no ID or path occurs twice, and every top-level category has subcategories. Otherwise the whole list is rejected.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -27,14 +31,14 @@ A bot turns a user's instruction, such as "find me a gaming PC near Weilburg for
 **Acceptance Scenarios**:
 
 1. **Given** the API is running, **When** a client requests the categories, **Then** it receives every category on Kleinanzeigen's category overview, each with its ID, name, parent and path.
-2. **Given** the list, **When** the client searches with the ID of a category that has no subcategories, **Then** every returned listing is in that category.
+2. **Given** the list, **When** the client searches with the ID of a category that has no subcategories, **Then** it gets the listings the website shows for that category. Their links carry the same ID, except for second entries (see Edge Cases).
 3. **Given** the list, **When** the client looks up PCs, **Then** it finds the ID `228`, the parent `161` and the path "Elektronik > PCs".
 
 ---
 
 ### User Story 2 - Tell categories with the same name apart (Priority: P1)
 
-The bot looks for "Altenpflege" and finds two categories: one under "Dienstleistungen" (`288`), one under "Familie, Kind & Baby" (`236`). The path shows the difference, so it can choose the one the user means or ask.
+The bot looks for "Elektronik" and finds two categories: the top-level one for devices (`161`) and one under "Dienstleistungen" (`293`) for services such as repairs. The path shows the difference, so it can choose the one the user means or ask.
 
 **Why this priority**: 11 names occur twice. With names alone, a client would search in the wrong place without noticing.
 
@@ -60,6 +64,7 @@ The bot runs unattended. It expects the list to be current, and to be available 
 1. **Given** a list read less than 24 hours ago, **When** a client requests the categories, **Then** it gets that list without a new request to Kleinanzeigen.
 2. **Given** an older list and an overview that can't be read, **When** a client requests the categories, **Then** it gets the older list, including the time it was read.
 3. **Given** no earlier list and an overview that can't be read, **When** a client requests the categories, **Then** it gets an error that names the reason, not an empty or partial list.
+4. **Given** a failed attempt to read the overview less than 5 minutes ago, **When** a client requests the categories or searches with a category ID, **Then** the API answers from the older list, or as if the overview can't be read if there is none, without a new request to Kleinanzeigen.
 
 ---
 
@@ -75,16 +80,19 @@ The bot searches with an ID that doesn't exist, because it made it up or uses an
 
 1. **Given** the unknown ID `99999`, **When** a client uses it in the basic or the detailed search, **Then** the response has the listings of the search without a category and a warning that names `99999`.
 2. **Given** an ID from the list, or no category, **When** a client searches, **Then** the response has no such warning.
-3. **Given** the category list can't be read, **When** a client searches with any category ID, **Then** the search works as usual, without a warning about the category.
+3. **Given** no client has requested the categories yet, **When** a client searches with the unknown ID `99999`, **Then** the API reads the list during the search and the response has the warning.
+4. **Given** no earlier list and an overview that can't be read, **When** a client searches with any category ID, **Then** the search works as usual, without a warning about the category.
+5. **Given** an older list and an overview that can't be read, **When** a client searches with an ID that isn't in the older list, **Then** the response has the warning.
 
 ---
 
 ### Edge Cases
 
 - **Parent and subcategory with the same name**: "Nachbarschaftshilfe" (`400`) contains "Nachbarschaftshilfe" (`401`). Both are listed; the path of the second is "Nachbarschaftshilfe > Nachbarschaftshilfe".
+- **Second entries**: The website lists some categories a second time under "Dienstleistungen". A search with the ID of such an entry returns listings whose links carry the ID of the other entry: "Dienstleistungen > Altenpflege" (`288`) returns listings with `236` ("Familie, Kind & Baby > Altenpflege"). Both are ordinary entries in the list, and nothing marks them, because the overview doesn't either.
 - **Special characters**: Names such as "Künstler/-in & Musiker/-in" are returned as shown on the website, with umlauts and `&`.
 - **Kleinanzeigen changes its categories**: Added, renamed or removed categories appear in the list after at most 24 hours.
-- **Kleinanzeigen changes the overview page**: If no categories can be read from it, this counts as "can't be read" (User Story 3), not as an empty list.
+- **Kleinanzeigen changes the overview page**: If no categories can be read from it, or the list fails the completeness check (FR-008), this counts as "can't be read" (User Story 3), not as an empty or shorter list.
 - **Several clients at once**: Simultaneous requests without a current list lead to one request to Kleinanzeigen, not one per client.
 - **Kleinanzeigen adds a category within the 24 hours**: A search with its ID returns the right listings, but may carry the warning until the list is read again. The warning therefore says that the ID isn't in the current list.
 
@@ -98,12 +106,12 @@ The bot searches with an ID that doesn't exist, because it made it up or uses an
 - **FR-004**: Every ID and every path MUST occur only once in the list.
 - **FR-005**: The categories MUST be returned in the order of the website, with each subcategory after its parent.
 - **FR-006**: The response MUST say when the list was read from Kleinanzeigen.
-- **FR-007**: The list MUST be at most 24 hours old, as long as Kleinanzeigen's overview can be read. Requests within that time MUST NOT cause further requests to Kleinanzeigen.
-- **FR-008**: If the overview can't be read, the API MUST return the last list it has read; if there is none, it MUST answer with an error that names the reason. It MUST NOT return an empty or partial list as if it were complete.
+- **FR-007**: The list MUST be at most 24 hours old, as long as Kleinanzeigen's overview can be read. Requests within that time MUST NOT cause further requests to Kleinanzeigen. After a failed attempt, the API MUST NOT try again for 5 minutes; the first request after that which needs the list triggers the next attempt.
+- **FR-008**: If the overview can't be read, the API MUST return the last list it has read; if there is none, it MUST answer with an error that names the reason. It MUST NOT return an empty or partial list as if it were complete. A list counts as partial, and MUST be rejected as a whole, if an entry has no ID or no name, if an ID or a path occurs twice, or if a top-level category has no subcategories.
 - **FR-009**: The API MUST NOT suggest or choose a category. Choosing one is up to the client.
 - **FR-010**: A search with a category ID that isn't in the list MUST return the same listings as without this feature, plus a warning that names the ID and says that the category filter probably didn't apply. This holds for the basic and the detailed search.
-- **FR-011**: If the category list isn't available, a search MUST still work, without a warning about the category.
-- **FR-012**: The API documentation MUST describe the request and show how to get from the list to a category search. It MUST recommend that clients only use IDs from the list, and describe the warning.
+- **FR-011**: A search with a category ID MUST read the category list if there is none yet or it is older than 24 hours, at the same time as the search itself. If the overview can't be read, the ID is checked against the last list. If there is none, the search MUST still work, without a warning about the category. A search without a category ID MUST NOT read the list.
+- **FR-012**: The API documentation MUST describe the request and show how to get from the list to a category search. It MUST recommend that clients only use IDs from the list, and describe the warning. It MUST also say that listings may carry a different category ID than the one searched for, because the website lists some categories twice.
 
 ### Key Entities
 
@@ -115,17 +123,19 @@ The bot searches with an ID that doesn't exist, because it made it up or uses an
 ### Measurable Outcomes
 
 - **SC-001**: The list contains 100% of the categories on Kleinanzeigen's overview at the time it was read, and no others.
-- **SC-002**: For a sample of at least 10 categories without subcategories, from different top-level categories, a search with the listed ID returns only listings from that category.
+- **SC-002**: For a sample of at least 10 categories without subcategories, from different top-level categories, a search with the listed ID returns only listings from that category. The sample includes at least one second entry, whose listings carry the ID of the other entry.
 - **SC-003**: A client can get from a category name to a working category search with two requests to the API and no other source.
-- **SC-004**: No matter how many clients ask, the API reads the overview from Kleinanzeigen at most once in 24 hours while that succeeds.
+- **SC-004**: No matter how many clients ask, the API reads the overview from Kleinanzeigen at most once in 24 hours while that succeeds. While it fails, the API tries at most once every 5 minutes.
 - **SC-005**: Existing searches return the same listings as before.
-- **SC-006**: 100% of searches with an ID that isn't in the list carry the warning, and no search with a listed ID or without a category does.
+- **SC-006**: 100% of searches with an ID that isn't in the list carry the warning, whether or not a client has requested the categories before, and no search with a listed ID or without a category does. The only exception is a search while the overview can't be read and there is no earlier list.
 
 ## Assumptions
 
 - **Depends on feature 001**: The category filter must be merged first; without it, the IDs can't be used in a search.
 - **Source (verified live on 2026-12-27)**: `https://www.kleinanzeigen.de/s-kategorien.html` lists 164 categories on two levels, 15 of them top-level. All 164 IDs and all 164 paths are unique; 11 names occur twice. It has no descriptions, so the path is the only context a client gets.
+- **Second entries (verified live on 2026-12-27)**: On the first result page of each, the listings of eight entries under "Dienstleistungen" carried the ID of another entry: `288` → `236`, `289` → `280`, `290` → `237`, `291` → `239`, `292` → `191`, `293` → `226`, `295` → `133`, `296` → `238`. Only entries that share their name with another one were checked, so there may be more. The hit counts of a pair are usually the same, but not always: `296` had 17,636 hits, `238` had 16,336.
 - **Read live and kept for a while, not stored in the project**: A stored list would become outdated without anyone noticing. Categories change rarely, so 24 hours is current enough.
 - **The full list is small enough for a client to read at once**: 164 entries need no paging, search or filtering.
 - **Out of scope**: suggesting a category for a search term, embeddings or other semantic matching, category names as a search filter, translations, and the filters that exist only inside a category (such as car brand).
 - **Listing counts are left out**: The overview also shows the number of listings per category. No client needs it so far, and it would change with every reading.
+- **Limit of the completeness check**: Entries that disappear from the overview without leaving a gap can't be told apart from categories Kleinanzeigen has removed. The API doesn't compare the number of categories with the last list, because that would reject genuine changes.
