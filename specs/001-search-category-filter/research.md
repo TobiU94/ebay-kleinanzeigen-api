@@ -55,6 +55,8 @@ All 27 listing links on the `c228` result page end in `-228-<location>`, so the 
 
 **Rationale**: `/s-preis::600/seite:1/c99999?keywords=Gaming+PC&locationStr=Weilburg&radius=200` is redirected to `/s-weilburg/preis::600/gaming-pc/k0l14447r200` and returns 7,441 results, the same search without the category. The page fetch already follows redirects, so the API automatically behaves like the website.
 
+**Several pages (live, 2026-12-27)**: The redirect keeps the page number. `/s-preis::600/s-seite:{n}/c99999?keywords=Gaming+PC&locationStr=Weilburg&radius=200` went to `/s-weilburg/preis::600/seite:2/gaming-pc/k0l14447r200` for page 2 and to `…/seite:3/…` for page 3. Pages 1 to 3 showed 1–25, 26–50 and 51–75 of 7,213; pages 1 and 2, and pages 2 and 3, had no listings in common. In the same session, `c228` with the price limit gave 2,762, the same as the search form, and 5,830 without the limit.
+
 ## R5. Where is the change made?
 
 **Decision**: Move the URL building into one pure function shared by both search endpoints.
@@ -69,8 +71,38 @@ All 27 listing links on the `c228` result page end in `-228-<location>`, so the 
 
 **Rationale**: Kleinanzeigen's listing links have the form `/s-anzeige/{slug}/{adid}-{category_id}-{location_id}` (already documented in the README). For a parent category such as `161`, links carry the subcategory's ID, so the check only works for leaf categories. The live tests use `228`.
 
+For a parent category, compare result counts instead: it must return more than one of its subcategories and less than a search without a category. Live on 2026-12-27, `/s-seite:1/c161?keywords=Gaming+PC&locationStr=Weilburg&radius=200` gave 10,518; the same search gave 5,826 in `c228` and 10,684 without a category. The first `c161` page held 22 listings from `228`, 4 from `225` and 1 from `173`, none with `161`.
+
 ## R7. How are malformed category values rejected (FR-008)?
 
 **Decision**: Declare the parameter as an optional integer with a minimum of 1 using the web framework's built-in validation. Non-numbers, `0` and negative numbers get the framework's standard 422 response, which names the parameter and the problem.
 
 **Rationale**: It matches how the existing parameters (`page_count` with `ge=1`) are validated. There's no upper bound because Kleinanzeigen's IDs aren't documented; an unknown but well-formed ID is handled by R4.
+
+## R8. How do users get from a website URL to the category ID?
+
+**Decision**: They read it off the URL: the number after `c` in the last path part, e.g. `228` in `/s-pcs/weilburg/preis::600/gaming-pc/k0c228l14447r200`. The README explains this. `POST /convert-url` stays unchanged.
+
+**Rationale**: It needs no code, and every website URL with a category selected contains the ID.
+
+**Alternatives considered**: Reporting the ID through `POST /convert-url`. Live checks on 2026-12-11 showed that it misreads the URLs the website produces when a place is set, including the category ID. Fixing that is feature 002 (`002-convert-url-website-urls`), which is on hold, so this part is deferred.
+
+## R9. Does the finished feature match the website?
+
+**Finding (live, 2026-12-27)**: Yes. Results of the [quickstart](quickstart.md) checks against the running API ("Gaming PC", unless noted):
+
+| Check | Filters | `total_results` | Listings returned | Categories in listing URLs | `time_taken` |
+|---|---|---|---|---|---|
+| 1 | none | 20,743 | 27 | `228`, `225` | 3.8 s |
+| 2 | `c228` | 11,089 | 27 | only `228` | 4.6 s |
+| 3 | `c228`, Weilburg, 200 km, max. 600 €, 2 pages | 2,757 | 53, highest price 600 € | only `228` | 7.7 s |
+| 4 | as 3, but 10 km and 1 page | 4 | 14 (see below) | only `228` | 2.4 s |
+| 5 | `c228` without search term | 48,214 | 27 | only `228` | 3.4 s |
+| 6 | `c99999` | 20,743, same as check 1 | 27 | `228`, `225` | 3.9 s |
+
+- **Website comparison (SC-002)**: the search form with the filters of check 3 led to `/s-pcs/weilburg/preis::600/gaming-pc/k0c228l14447r200` and also reported 2,757.
+- **Check 7**: `abc`, `0` and `-5` gave a 422 naming `category_id` on both endpoints.
+- **Checks 8 and 10**: covered by `tests/test_category_live.py`, which passed.
+- **Check 9**: one page request with and without the category. The times are an indication only.
+
+**Known limitation, not caused by this feature**: when a search has few hits, Kleinanzeigen adds a block of alternative listings from further away (`srchrslt-adtable-altads`), and the scraper returns those too. In check 4, 10 of the 14 listings came from that block, up to 18 km away. The same happens without a category: "Gaming PC" within 5 km of Weilburg, at most 600 €, reported 1 hit and returned 11 listings. `total_results` is correct in both cases. Filtering them out would change existing searches (FR-003), so it needs its own spec.
