@@ -60,7 +60,7 @@
 - [ ] T006 [US1] In `.github/workflows/ci.yml`, remove `needs: lint` from `test`, so that a lint error doesn't hide test failures (research R2)
 - [ ] T007 [US1] In `.github/workflows/ci.yml`, add a `devcontainer` job that builds `.devcontainer/Dockerfile` with the repository root as context and without publishing, and add it to the `needs` of `publish`
 - [ ] T008 [US1] In `.github/workflows/ci.yml`, cancel outdated runs of the same pull request with `concurrency`; one group per pull request. Every other run gets a group of its own (for example with the run ID), because in a shared group GitHub drops a waiting run even when cancelling is off (research R4)
-- [ ] T009 [US1] In `.github/workflows/ci.yml`, rename the workflow from "Docker Build and Push" to `CI`, and check that the job names match `specs/004-ci-for-develop/contracts/checks.md` exactly
+- [ ] T009 [US1] In `.github/workflows/ci.yml`, rename the workflow from "Docker Build and Push" to `CI`, and check that the job names match `specs/004-ci-for-develop/contracts/checks.md` exactly. In `.claude/skills/feature-wrapup/SKILL.md`, check F1, change "the Docker workflow" to "the `CI` workflow"
 
 **Checkpoint**: The workflow has four independent checks and a separate `publish` job. Tests and lint still run outside the devcontainer.
 
@@ -77,7 +77,7 @@
 - [ ] T012 [US2] In `.github/workflows/ci.yml`, give `production-image` its own cache scope, written only on pushes to `develop` and `main`; `publish` only reads it
 - [ ] T013 [US2] In `.github/workflows/ci.yml`, change `test` to build the image with the action and run `uv run --frozen pytest -q` in it, with the repository mounted; remove the Python, uv and Chromium setup steps (FR-004)
 - [ ] T014 [US2] In `.github/workflows/ci.yml`, change `lint` the same way to run `uv run --frozen pre-commit run --all-files --show-diff-on-failure`; remove the Python setup, the pre-commit cache and `pre-commit/action` (FR-004)
-- [ ] T015 [US2] Run lint as in T002, commit, push the branch and open the pull request into `develop`. Do quickstart scenario 1, and record the test numbers from GitHub and from the devcontainer for the same commit in `specs/004-ci-for-develop/research.md`; they must match (SC-003). If no run starts, look at the repository's Actions tab first (research R1)
+- [ ] T015 [US2] Run lint as in T002, commit, push the branch and open the pull request into `develop`. Do quickstart scenario 1, and record the test numbers from GitHub and from the devcontainer for the same commit in `specs/004-ci-for-develop/research.md`; they must match (SC-003). Merge the latest `develop` into the branch before comparing, because GitHub tests the branch already merged with `develop`. If no run starts, look at the repository's Actions tab first (research R1)
 
 **Checkpoint**: The feature's own pull request shows four passed checks.
 
@@ -126,7 +126,7 @@ Each task uses its own throwaway branch from `feature/004-ci-for-develop` and a 
 
 ## Phase 6: Wrap-up
 
-- [ ] T030 Record the duration of a pull request run with a cache and the results of T026 to T029 in `specs/004-ci-for-develop/research.md`, on a new branch from `develop` (`feature/004-wrapup`). Then the owner starts `/feature-wrapup 004`, which uses the same branch and pull request; that pull request lists T031 and T032 as carried over
+- [ ] T030 Collect the duration of a pull request run with a cache and the results of T026 to T029. Then the owner starts `/feature-wrapup 004` and passes them on; the command creates the branch `feature/004-wrapup` itself and, once approved, records them in `specs/004-ci-for-develop/research.md`. Its pull request lists T031 and T032 as carried over
 
 ### Carried over to the next release
 

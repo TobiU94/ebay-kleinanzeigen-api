@@ -13,7 +13,7 @@ Use throwaway branches for the broken examples, and close their pull requests wi
 
 | # | Do this | Expected | Covers |
 |---|---|---|---|
-| 1 | Open this feature's pull request, then push another commit. Run the tests on the same commit in the devcontainer | Four checks start by themselves both times and pass; `publish` doesn't run. GitHub and the devcontainer report the same numbers of passed, skipped and deselected tests | FR-001, FR-002, FR-004, FR-005, SC-003 |
+| 1 | Open this feature's pull request, then push another commit. With the branch up to date with `develop`, run the tests on the same commit in the devcontainer | Four checks start by themselves both times and pass; `publish` doesn't run. GitHub and the devcontainer report the same numbers of passed, skipped and deselected tests | FR-001, FR-002, FR-004, FR-005, SC-003 |
 | 2 | Make one test fail | `test` fails and its log names the test | FR-003, SC-002 |
 | 3 | Add an unused import | `lint` fails and names the file; `test` still reports its own result | FR-003, SC-002 |
 | 4 | Add a failing `RUN` line to `.devcontainer/Dockerfile` | `devcontainer` fails, and so do `test` and `lint` | FR-004, SC-002 |
