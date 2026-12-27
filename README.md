@@ -438,7 +438,7 @@ curl -s -X POST http://localhost:8000/inserate-by-url \
 
 **Endpoint:** `POST /convert-url`
 
-**Description:** Parses a Kleinanzeigen URL and returns two groups of parameters: `inserate_params` (what the `/inserate` endpoint currently understands) and `unmapped` (filters not yet supported by `/inserate`, such as category, brand, year, or transmission). Useful for inspecting which parts of a URL can be expressed via the structured API.
+**Description:** Parses a Kleinanzeigen URL and returns two groups of parameters: `inserate_params` (what the `/inserate` endpoint currently understands) and `unmapped` (everything it doesn't convert, such as category, brand, year, or transmission). `/inserate` accepts the category as `category_id`, but this endpoint still lists it under `unmapped`; copy it into your search yourself. For URLs that include a place, the category ID can be missing from the response; [read it from the URL](#finding-a-category-id) instead.
 
 ##### Request Body
 
@@ -505,7 +505,8 @@ curl -X POST http://localhost:8000/convert-url \
   "success": true,
   "time_taken": 1.23,
   "unique_results": 25,
-  "data": [
+  "total_results": 11089,
+  "results": [
     {
       "adid": "123456",
       "url": "https://www.kleinanzeigen.de/s-anzeige/...",
@@ -523,7 +524,7 @@ curl -X POST http://localhost:8000/convert-url \
 }
 ```
 
-The `/inserate-detailed` response additionally nests a `details` object inside each listing with full description, seller info, and location.
+This is the `/inserate` response. `/inserate-detailed` returns the listings under `data` instead of `results`, nests a `details` object inside each listing with full description, seller info, and location, and reports `listings_found` and `details_fetched` in `performance_metrics`.
 
 ##### `POST /inserate-by-url`
 

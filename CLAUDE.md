@@ -39,6 +39,10 @@ The rules for all work are in [`.specify/memory/constitution.md`](.specify/memor
   there, or FastAPI drops it from the response.
 - `GET /inserate` returns listings under `results`, `GET /inserate-detailed` under `data`. Both
   report Kleinanzeigen's hit count as `total_results` (from the page breadcrumb).
+- `utils/search_url.py` builds the Kleinanzeigen URL for both structured searches; a new filter goes
+  there. Parameters both search endpoints share are declared once in `routers/search_parameters.py`
+  (so far `category_id`).
+- `tests/conftest.py` has the stubs for running the scraper offline and recording requested URLs.
 - `utils/parse_kleinanzeigen_url.py` backs `POST /convert-url`.
 
 ## Working with Kleinanzeigen
