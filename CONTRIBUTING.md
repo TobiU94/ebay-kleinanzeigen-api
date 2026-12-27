@@ -27,6 +27,11 @@ extension, or the `devcontainer` CLI).
    uv run pytest -q
    ```
 
+4. To open pull requests from the terminal, log in to the GitHub CLI: `gh auth login`. The login is
+   stored in the container, so repeat it after a rebuild. In a fork, also run
+   `gh repo set-default <owner>/<repo>` with your fork, so pull requests don't go to the upstream
+   repository.
+
 To start the API inside the container (port 8000 is forwarded to your machine):
 
 ```sh
