@@ -13,8 +13,8 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain
-- [ ] Requirements are testable and unambiguous
+- [x] No [NEEDS CLARIFICATION] markers remain
+- [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details)
 - [x] All acceptance scenarios are defined
@@ -24,12 +24,12 @@
 
 ## Feature Readiness
 
-- [ ] All functional requirements have clear acceptance criteria
+- [x] All functional requirements have clear acceptance criteria
 - [x] User scenarios cover primary flows
 - [x] Feature meets measurable outcomes defined in Success Criteria
 - [x] No implementation details leak into specification
 
 ## Notes
 
-- The three open items have the same cause: FR-010 (what a search does with an unknown category ID) is undecided. Resolve it with `/speckit-clarify` before `/speckit-plan`.
+- The one open question (FR-010, unknown category IDs) was answered on 2026-12-27; see Clarifications in the spec.
 - The product is an API, so the spec names API-level concepts and the website page that serves as the source. No languages, frameworks or code structure are named.

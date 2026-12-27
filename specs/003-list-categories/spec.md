@@ -4,9 +4,15 @@
 
 **Created**: 2026-12-27
 
-**Status**: Draft. To be continued with `/speckit-clarify` once feature 001 is merged.
+**Status**: Draft. To be continued with `/speckit-plan` once feature 001 is merged.
 
 **Input**: User description: "Add a new endpoint GET /categories that returns all Kleinanzeigen categories (ID, name, parent category, path such as "Elektronik > PCs"), so that client applications, in particular a bot that translates user instructions into searches, can choose a valid category ID for the basic and the detailed search. The client picks the category itself; the API does not guess, and embeddings or semantic matching are out of scope."
+
+## Clarifications
+
+### Session 2026-12-27
+
+- Q: Should a search tell the client that its category ID doesn't exist? → A: Yes, with a warning in the response. The results stay the same as on the website, and there is no error. This adds to feature 001 (FR-009), where such a search gives no hint.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -57,6 +63,22 @@ The bot runs unattended. It expects the list to be current, and to be available 
 
 ---
 
+### User Story 4 - Notice an unknown category ID (Priority: P2)
+
+The bot searches with an ID that doesn't exist, because it made it up or uses an old list. Kleinanzeigen ignores the ID and shows listings from all categories. The response now contains a warning, so the bot can correct the ID instead of presenting unfiltered results as a match.
+
+**Why this priority**: Clients that only use IDs from the list don't need it. For all others, it's the only sign that the filter didn't apply.
+
+**Independent Test**: Run the same search with an unknown ID and without a category: same listings, but only the first has a warning.
+
+**Acceptance Scenarios**:
+
+1. **Given** the unknown ID `99999`, **When** a client uses it in the basic or the detailed search, **Then** the response has the listings of the search without a category and a warning that names `99999`.
+2. **Given** an ID from the list, or no category, **When** a client searches, **Then** the response has no such warning.
+3. **Given** the category list can't be read, **When** a client searches with any category ID, **Then** the search works as usual, without a warning about the category.
+
+---
+
 ### Edge Cases
 
 - **Parent and subcategory with the same name**: "Nachbarschaftshilfe" (`400`) contains "Nachbarschaftshilfe" (`401`). Both are listed; the path of the second is "Nachbarschaftshilfe > Nachbarschaftshilfe".
@@ -64,7 +86,7 @@ The bot runs unattended. It expects the list to be current, and to be available 
 - **Kleinanzeigen changes its categories**: Added, renamed or removed categories appear in the list after at most 24 hours.
 - **Kleinanzeigen changes the overview page**: If no categories can be read from it, this counts as "can't be read" (User Story 3), not as an empty list.
 - **Several clients at once**: Simultaneous requests without a current list lead to one request to Kleinanzeigen, not one per client.
-- **Search with an ID that isn't in the list**: See FR-010.
+- **Kleinanzeigen adds a category within the 24 hours**: A search with its ID returns the right listings, but may carry the warning until the list is read again. The warning therefore says that the ID isn't in the current list.
 
 ## Requirements *(mandatory)*
 
@@ -79,8 +101,9 @@ The bot runs unattended. It expects the list to be current, and to be available 
 - **FR-007**: The list MUST be at most 24 hours old, as long as Kleinanzeigen's overview can be read. Requests within that time MUST NOT cause further requests to Kleinanzeigen.
 - **FR-008**: If the overview can't be read, the API MUST return the last list it has read; if there is none, it MUST answer with an error that names the reason. It MUST NOT return an empty or partial list as if it were complete.
 - **FR-009**: The API MUST NOT suggest or choose a category. Choosing one is up to the client.
-- **FR-010**: Searches with a category ID that isn't in the list: [NEEDS CLARIFICATION: Should the search tell the client that the category is unknown? Today the search runs without the category and gives no hint (feature 001, FR-009).]
-- **FR-011**: The API documentation MUST describe the request and show how to get from the list to a category search. It MUST recommend that clients only use IDs from the list.
+- **FR-010**: A search with a category ID that isn't in the list MUST return the same listings as without this feature, plus a warning that names the ID and says that the category filter probably didn't apply. This holds for the basic and the detailed search.
+- **FR-011**: If the category list isn't available, a search MUST still work, without a warning about the category.
+- **FR-012**: The API documentation MUST describe the request and show how to get from the list to a category search. It MUST recommend that clients only use IDs from the list, and describe the warning.
 
 ### Key Entities
 
@@ -96,6 +119,7 @@ The bot runs unattended. It expects the list to be current, and to be available 
 - **SC-003**: A client can get from a category name to a working category search with two requests to the API and no other source.
 - **SC-004**: No matter how many clients ask, the API reads the overview from Kleinanzeigen at most once in 24 hours while that succeeds.
 - **SC-005**: Existing searches return the same listings as before.
+- **SC-006**: 100% of searches with an ID that isn't in the list carry the warning, and no search with a listed ID or without a category does.
 
 ## Assumptions
 
