@@ -17,7 +17,10 @@ import routers.inserate_ultra as inserate_router
 from main import app
 from scrapers.inserate_ultra_optimized import ultra_optimized_scrape_inserate
 
-ENDPOINTS = [pytest.param("/inserate", inserate_router, id="inserate")]
+ENDPOINTS = [
+    pytest.param("/inserate", inserate_router, id="inserate"),
+    pytest.param("/inserate-detailed", detailed_router, id="inserate-detailed"),
+]
 on_every_search_endpoint = pytest.mark.parametrize(("path", "router"), ENDPOINTS)
 
 

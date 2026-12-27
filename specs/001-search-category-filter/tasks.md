@@ -87,11 +87,11 @@ The shared URL builder from Phases 2 and 3 already combines the filters, and T00
 
 ### Tests for User Story 4 (write first, must fail)
 
-- [ ] T016 [US4] Parametrize the tests from T007, T008 and T010 in `tests/test_category_param.py` over both endpoints (FR-011, FR-012). Add a test for `/inserate-detailed` only: when fetching the details of one of two listings raises an unexpected error, the error is logged with the listing's ID, and the response still has the other listing with `listings_found` 2 and `details_fetched` 1 (constitution II). Fails for `/inserate-detailed`: no parameter, nothing logged
+- [X] T016 [US4] Parametrize the tests from T007, T008 and T010 in `tests/test_category_param.py` over both endpoints (FR-011, FR-012). Add a test for `/inserate-detailed` only: when fetching the details of one of two listings raises an unexpected error, the error is logged with the listing's ID, and the response still has the other listing with `listings_found` 2 and `details_fetched` 1 (constitution II). Fails for `/inserate-detailed`: no parameter, nothing logged
 
 ### Implementation for User Story 4
 
-- [ ] T017 [US4] Add the `category_id` query parameter to `routers/inserate_detailed_ultra.py`, validated as defined in data-model.md, `Search request.category_id`, by importing the type created in T013 from `routers/search_parameters.py` (constitution IV), pass it to the scraper, and log unexpected errors with their traceback: before the 500 response, and per listing (with its ID) in `fetch_single_detail`. Complete the type hints of the endpoint function, `fetch_single_detail` and `fetch_with_semaphore` (constitution II). The response does not change. T016 passes
+- [X] T017 [US4] Add the `category_id` query parameter to `routers/inserate_detailed_ultra.py`, validated as defined in data-model.md, `Search request.category_id`, by importing the type created in T013 from `routers/search_parameters.py` (constitution IV), pass it to the scraper, and log unexpected errors with their traceback: before the 500 response, and per listing (with its ID) in `fetch_single_detail`. Complete the type hints of the endpoint function, `fetch_single_detail` and `fetch_with_semaphore` (constitution II). The response does not change. T016 passes
 
 **Checkpoint**: Both live search endpoints behave the same.
 

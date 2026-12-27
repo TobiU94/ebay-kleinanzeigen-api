@@ -10,6 +10,7 @@ from typing import Any
 
 from fastapi import APIRouter, HTTPException, Query, Request
 
+from routers.search_parameters import CategoryId
 from schemas import DetailedSearchResponse, ErrorResponse
 from scrapers.inserat import get_inserate_details_optimized
 from scrapers.inserate_ultra_optimized import ultra_optimized_scrape_inserate
@@ -45,6 +46,7 @@ async def get_inserate_with_details(
     max_concurrent_details: int = Query(
         5, ge=1, le=10, description="Maximum concurrent detail fetches"
     ),
+    category_id: CategoryId = None,
 ) -> dict[str, Any]:
     """
     Fetch listings with detailed information in a single request.
@@ -70,6 +72,7 @@ async def get_inserate_with_details(
             max_price=max_price,
             page=page,
             page_count=page_count,
+            category_id=category_id,
         )
 
         if not listings_result.get("success", False):
@@ -186,4 +189,5 @@ async def get_inserate_with_details(
     except HTTPException:
         raise
     except Exception:
+        logger.exception("GET /inserate-detailed failed")
         raise HTTPException(status_code=500, detail="Internal server error")
