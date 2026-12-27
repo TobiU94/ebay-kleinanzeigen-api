@@ -3,15 +3,19 @@ Ultra-optimized combined endpoint for maximum performance.
 """
 
 import asyncio
+import logging
 import time
 import uuid
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Query, Request
 
+from routers.search_parameters import CategoryId
 from schemas import DetailedSearchResponse, ErrorResponse
 from scrapers.inserat import get_inserate_details_optimized
 from scrapers.inserate_ultra_optimized import ultra_optimized_scrape_inserate
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
@@ -42,7 +46,8 @@ async def get_inserate_with_details(
     max_concurrent_details: int = Query(
         5, ge=1, le=10, description="Maximum concurrent detail fetches"
     ),
-):
+    category_id: CategoryId = None,
+) -> dict[str, Any]:
     """
     Fetch listings with detailed information in a single request.
 
@@ -67,6 +72,7 @@ async def get_inserate_with_details(
             max_price=max_price,
             page=page,
             page_count=page_count,
+            category_id=category_id,
         )
 
         if not listings_result.get("success", False):
@@ -94,7 +100,9 @@ async def get_inserate_with_details(
         detail_request_id = f"req-{uuid.uuid4().hex[:8]}"
         total_listings = len(listings)
 
-        async def fetch_single_detail(listing: dict[str, Any], index: int):
+        async def fetch_single_detail(
+            listing: dict[str, Any], index: int
+        ) -> dict[str, Any] | None:
             """Fetch details for a single listing."""
             try:
                 listing_id = listing.get("adid")
@@ -120,12 +128,18 @@ async def get_inserate_with_details(
                 return None
 
             except Exception:
+                logger.exception(
+                    "GET /inserate-detailed: fetching details of listing %s failed",
+                    listing.get("adid"),
+                )
                 return None
 
         # Control concurrency to prevent resource exhaustion
         semaphore = asyncio.Semaphore(max_concurrent_details)
 
-        async def fetch_with_semaphore(listing, index):
+        async def fetch_with_semaphore(
+            listing: dict[str, Any], index: int
+        ) -> dict[str, Any] | None:
             async with semaphore:
                 return await fetch_single_detail(listing, index)
 
@@ -175,4 +189,5 @@ async def get_inserate_with_details(
     except HTTPException:
         raise
     except Exception:
+        logger.exception("GET /inserate-detailed failed")
         raise HTTPException(status_code=500, detail="Internal server error")

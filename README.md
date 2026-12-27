@@ -113,6 +113,7 @@ The API will be available at `http://localhost:8000`
 - **`radius`** *(integer, optional)*: The search radius in kilometers from the specified location (e.g., `5` for a 5 km radius).
 - **`min_price`** *(integer, optional)*: The minimum price in Euros for the listings (e.g., `200` for at least 200 Euros).
 - **`max_price`** *(integer, optional)*: The maximum price in Euros for the listings (e.g., `500` for at most 500 Euros).
+- **`category_id`** *(integer, optional)*: Kleinanzeigen's numeric category ID (e.g., `228` for PCs). Only listings from this category and its subcategories are returned. See [Finding a category ID](#finding-a-category-id).
 - **`page`** *(integer, optional)*: The first page to fetch (default 1). `page=5&page_count=3` fetches pages 5–7. Pages beyond the real result count return empty.
 - **`page_count`** *(integer, optional)*: The number of consecutive pages to fetch starting at `page` (default 1, max: 20 pages). Fetching stops early when pages run out or `min_publish_date` is reached.
 - **`min_publish_date`** *(datetime, optional)*: Stop fetching once a page contains listings published before this datetime. Listings older than the threshold are removed from the final results. Format: `YYYY-MM-DDTHH:MM:SS` (e.g., `2026-05-03T08:00:00`). Useful for intraday runs that should only collect new listings.
@@ -123,10 +124,27 @@ The API will be available at `http://localhost:8000`
 GET /inserate?query=fahrrad&location=10178&radius=5&min_price=200&page_count=5
 ```
 
+**With `category_id` — PCs only, within 200 km of Weilburg, at most 600 Euros:**
+```sh
+curl "http://localhost:8000/inserate?query=Gaming%20PC&category_id=228&location=Weilburg&radius=200&max_price=600"
+```
+
 **With `min_publish_date` — stop when listings older than this morning are reached:**
 ```sh
 curl "http://localhost:8000/inserate?query=fahrrad&page_count=10&min_publish_date=2026-05-04T08:00:00"
 ```
+
+##### Finding a category ID
+
+1. Pick the category on [kleinanzeigen.de](https://www.kleinanzeigen.de) and run a search.
+2. Look at the last part of the URL. The category ID is the number after `c`:
+
+   ```text
+   https://www.kleinanzeigen.de/s-pcs/weilburg/preis::600/gaming-pc/k0c228l14447r200
+                                                                       ^^^
+   ```
+
+An ID that Kleinanzeigen doesn't know is ignored, as on the website: you get the results of the same search without a category, and no error. If results from other categories show up, check the ID. A value that isn't a positive whole number is rejected with HTTP 422.
 
 #### 2. Fetch Listing Details
 
@@ -420,7 +438,7 @@ curl -s -X POST http://localhost:8000/inserate-by-url \
 
 **Endpoint:** `POST /convert-url`
 
-**Description:** Parses a Kleinanzeigen URL and returns two groups of parameters: `inserate_params` (what the `/inserate` endpoint currently understands) and `unmapped` (filters not yet supported by `/inserate`, such as category, brand, year, or transmission). Useful for inspecting which parts of a URL can be expressed via the structured API.
+**Description:** Parses a Kleinanzeigen URL and returns two groups of parameters: `inserate_params` (what the `/inserate` endpoint currently understands) and `unmapped` (everything it doesn't convert, such as category, brand, year, or transmission). `/inserate` accepts the category as `category_id`, but this endpoint still lists it under `unmapped`; copy it into your search yourself. For URLs that include a place, the category ID can be missing from the response; [read it from the URL](#finding-a-category-id) instead.
 
 ##### Request Body
 
@@ -487,7 +505,8 @@ curl -X POST http://localhost:8000/convert-url \
   "success": true,
   "time_taken": 1.23,
   "unique_results": 25,
-  "data": [
+  "total_results": 11089,
+  "results": [
     {
       "adid": "123456",
       "url": "https://www.kleinanzeigen.de/s-anzeige/...",
@@ -505,7 +524,7 @@ curl -X POST http://localhost:8000/convert-url \
 }
 ```
 
-The `/inserate-detailed` response additionally nests a `details` object inside each listing with full description, seller info, and location.
+This is the `/inserate` response. `/inserate-detailed` returns the listings under `data` instead of `results`, nests a `details` object inside each listing with full description, seller info, and location, and reports `listings_found` and `details_fetched` in `performance_metrics`.
 
 ##### `POST /inserate-by-url`
 
@@ -606,6 +625,18 @@ Distributed under the MIT License. See `LICENSE` for more information.
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 ## Changelog
+
+### December 2026 — Category filter for the search endpoints
+
+#### New request parameter (non-breaking)
+
+- **`category_id`** on `GET /inserate` and `GET /inserate-detailed` limits the search to one Kleinanzeigen category and its subcategories. It combines with all other filters and applies to every page. An ID that Kleinanzeigen doesn't know returns the search without a category, as on the website. Searches without `category_id` are unchanged.
+
+#### Improvements
+
+- Both endpoints now log unexpected errors. `GET /inserate-detailed` also logs each listing whose details could not be fetched because of an unexpected error; the response stays the same.
+
+---
 
 ### May 2026 — Multi-image fetching, deleted-ad detection, media response restructure ⚠️ Breaking
 

@@ -37,10 +37,3 @@ A missing `min` or `max` stays empty (`preis::600`, `preis:100:`), as today.
 ## Category
 
 Not stored or modelled. A category is Kleinanzeigen's numeric ID. Categories form a tree; a parent ID (e.g. `161`) includes all its subcategories, a leaf ID (e.g. `228`) is the only ID found in its listings' URLs.
-
-## URL-conversion result (`POST /convert-url`)
-
-| Key | Before | After |
-|---|---|---|
-| `category_id` | under `unmapped` | under `inserate_params` |
-| `category_slug`, `subcategory`, brand/year/type filters | under `unmapped` | unchanged |
