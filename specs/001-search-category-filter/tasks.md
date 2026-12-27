@@ -99,8 +99,8 @@ The shared URL builder from Phases 2 and 3 already combines the filters, and T00
 
 ## Phase 6: Polish and live checks (plan steps 4 and 5)
 
-- [ ] T018 [P] Create `tests/test_category_live.py`, marked `integration`, covering quickstart checks 2, 3, 6, 8 and 10, including that `total_results` is lower with `max_price` than without, and that it rises from PCs (`228`) to Elektronik (`161`) to no category. Space out the requests as `tests/test_inserate_by_url_live.py` does
-- [ ] T019 Start the API and run `uv run pytest -q -m integration tests/test_category_live.py`; all tests must pass
+- [X] T018 [P] Create `tests/test_category_live.py`, marked `integration`, covering quickstart checks 2, 3, 6, 8 and 10, including that `total_results` is lower with `max_price` than without, and that it rises from PCs (`228`) to Elektronik (`161`) to no category. Space out the requests as `tests/test_inserate_by_url_live.py` does
+- [X] T019 Start the API and run `uv run pytest -q -m integration tests/test_category_live.py`; all tests must pass
 - [ ] T020 Go through the quickstart table and the website comparison in `specs/001-search-category-filter/quickstart.md` by hand and record date, URLs, counts and response times (indication only) in `specs/001-search-category-filter/research.md` (SC-001, SC-002, constitution VII)
 - [ ] T021 [P] Update `README.md`: `category_id` in the `GET /inserate` parameter list; how to read the ID from a website URL; the Gaming PC / Weilburg example; a changelog entry that also says an unknown ID returns uncategorized results (FR-012, SC-004)
 - [ ] T022 Run `uv run pytest -q` and `uv run pre-commit run --all-files` as configured in `pyproject.toml` and `.pre-commit-config.yaml`; both must pass. Run pre-commit in a fresh clone, not in the mounted folder (`git clone /workspaces/ebay-kleinanzeigen-api <temporary folder>`): on a Windows drive Ruff reports EXE002 for every file (`CLAUDE.md`). The clone only holds committed changes, so commit first
