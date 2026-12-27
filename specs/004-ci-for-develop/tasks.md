@@ -56,11 +56,11 @@
 
 **Independent Test**: A pull request into `develop` with a failing test shows a failed check; one without shows only passed ones (quickstart scenarios 1, 2, 3 and 5).
 
-- [ ] T005 [US1] In `.github/workflows/ci.yml`, add `develop` to the branches of both `push` and `pull_request`; keep the tag trigger, and add no path filters (FR-001, FR-002; spec, edge case "Changes to documentation only")
-- [ ] T006 [US1] In `.github/workflows/ci.yml`, remove `needs: lint` from `test`, so that a lint error doesn't hide test failures (research R2)
-- [ ] T007 [US1] In `.github/workflows/ci.yml`, add a `devcontainer` job that builds `.devcontainer/Dockerfile` with the repository root as context and without publishing, and add it to the `needs` of `publish`
-- [ ] T008 [US1] In `.github/workflows/ci.yml`, cancel outdated runs of the same pull request with `concurrency`; one group per pull request. Every other run gets a group of its own (for example with the run ID), because in a shared group GitHub drops a waiting run even when cancelling is off (research R4)
-- [ ] T009 [US1] In `.github/workflows/ci.yml`, rename the workflow from "Docker Build and Push" to `CI`, and check that the job names match `specs/004-ci-for-develop/contracts/checks.md` exactly. In `.claude/skills/feature-wrapup/SKILL.md`, check F1, change "the Docker workflow" to "the `CI` workflow"
+- [X] T005 [US1] In `.github/workflows/ci.yml`, add `develop` to the branches of both `push` and `pull_request`; keep the tag trigger, and add no path filters (FR-001, FR-002; spec, edge case "Changes to documentation only")
+- [X] T006 [US1] In `.github/workflows/ci.yml`, remove `needs: lint` from `test`, so that a lint error doesn't hide test failures (research R2)
+- [X] T007 [US1] In `.github/workflows/ci.yml`, add a `devcontainer` job that builds `.devcontainer/Dockerfile` with the repository root as context and without publishing, and add it to the `needs` of `publish`
+- [X] T008 [US1] In `.github/workflows/ci.yml`, cancel outdated runs of the same pull request with `concurrency`; one group per pull request. Every other run gets a group of its own (for example with the run ID), because in a shared group GitHub drops a waiting run even when cancelling is off (research R4)
+- [X] T009 [US1] In `.github/workflows/ci.yml`, rename the workflow from "Docker Build and Push" to `CI`, and check that the job names match `specs/004-ci-for-develop/contracts/checks.md` exactly. In `.claude/skills/feature-wrapup/SKILL.md`, check F1, change "the Docker workflow" to "the `CI` workflow"
 
 **Checkpoint**: The workflow has four independent checks and a separate `publish` job. Tests and lint still run outside the devcontainer.
 

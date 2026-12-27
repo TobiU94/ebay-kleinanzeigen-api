@@ -135,7 +135,7 @@ file looks executable, and Ruff reports EXE002 for all of them.
 
 ### F. Release (only if released)
 
-- F1. The tag `vX.Y.Z` is on `main` and the Docker workflow for it succeeded.
+- F1. The tag `vX.Y.Z` is on `main` and the `CI` workflow for it succeeded.
 - F2. The back-merge into `develop` is done: `git log origin/develop..origin/main` is empty.
 - F3. The changelog in the README covers the feature.
 
