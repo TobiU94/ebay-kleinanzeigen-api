@@ -1,0 +1,67 @@
+# Research: Automatic Checks for Pull Requests to develop
+
+Repository state read from the GitHub API on 2026-12-27.
+
+## R1. Why has CI never run?
+
+**Findings**:
+
+- Actions is enabled for the repository, and the workflow is registered as active. The spec's suspicion that automatic runs are switched off is not confirmed.
+- All 13 pull requests so far went into `develop`. The workflow only reacts to `main` and version tags, so none of them could start it.
+- `main` received one push, on 2026-12-10 at 22:18:00 UTC. GitHub registered the workflow one second later, but there is no run. The cause is unknown; Actions may only have been enabled around that time.
+
+**Decision**: Extend the triggers and treat this feature's own pull request as the proof. If no run starts, check the repository's Actions tab first.
+
+## R2. How are the checks divided?
+
+**Decision**: Four parallel jobs that don't wait for each other: `test`, `lint`, `devcontainer`, `production-image`.
+
+**Rationale**: Each one shows up as its own result on the pull request (FR-003). Today `test` waits for `lint`, so a formatting error hides test failures. GitHub also counts a skipped job as passed for required checks, so a check that is skipped because another one failed looks fine when it never ran.
+
+**Alternatives considered**: One job with several steps builds the devcontainer only once, but gives a single result for three checks. Passing the built image between jobs makes them wait and moves a large file around.
+
+## R3. How do tests and lint run in the devcontainer?
+
+**Decision**: Build `.devcontainer/Dockerfile` with the Docker action already in use, then start the image with the repository mounted. The build lives in one shared local action, used by `test`, `lint` and `devcontainer`.
+
+**Rationale**: It's the same procedure CLAUDE.md describes for local use, and needs no new dependency. The container's user has ID 1000, while GitHub's runner is expected to use another one, so mounted files might not be writable. The Dockerfile already accepts `USER_UID`; the build passes in the runner's ID.
+
+**Alternatives considered**: The `devcontainers/ci` action also evaluates `devcontainer.json`. That file adds only `uv sync --frozen`, which the image already contains, so the extra dependency isn't justified.
+
+## R4. Can it finish within 10 minutes?
+
+**Findings**: In the devcontainer on the development machine (24 cores), the offline tests took 13 seconds (86 passed) and lint took 21 seconds in a fresh clone, including the download of its tools. The image builds will therefore take most of the time. They couldn't be measured here, because Docker isn't available inside the devcontainer.
+
+**Decision**: Run the jobs in parallel and cache the image layers, with a separate cache for each image. Only runs on `develop` and `main` write to the cache; pull requests just read it. Cancel a pull request's outdated run when a new commit arrives. Measure the first run and a cached run in stage 3.
+
+**Rationale**: A pull request can read the caches of its target branch and of the default branch, but not those of other pull requests. Writing a cache per pull request would use up the 10 GB limit without helping others.
+
+## R5. How is publishing kept safe?
+
+**Decision**: A separate `publish` job that needs all four checks and runs only for `main` and `v*.*.*` tags. Only this job may write packages and log in to the registry. `production-image` builds without publishing.
+
+**Rationale**: Today the build publishes on every event that isn't a pull request. With `develop` added to the triggers, that rule would publish an image after every merge into `develop`, against FR-005.
+
+## R6. How are the branches protected?
+
+**Decision**: GitHub rulesets with an empty bypass list. The settings are in [contracts/checks.md](contracts/checks.md).
+
+**Rationale**: An empty bypass list also covers the owner. A ruleset can require a pull request with zero approvals, and it can require checks without requiring an up-to-date branch. It can be switched off and on as a whole, which is the emergency procedure from the spec.
+
+**Alternatives considered**: Classic branch protection can do this too, but has no single switch for turning a rule off without deleting it.
+
+## R7. When can the checks become required?
+
+**Decision**: On `develop` as soon as this feature is merged. On `main` only after the first release that contains the new workflow. Until then, `main` only refuses direct and force pushes.
+
+**Rationale**: For a pull request, GitHub uses the workflow from the merged state of both branches. Open feature branches therefore get the new checks once `develop` has them. A hotfix into `main` would combine two old states and never report the new check names.
+
+## R8. Outside contributors
+
+**Finding**: The repository is already set to require approval for first-time contributors, which is what the spec asks for. The owner only has to leave it that way.
+
+## Sources
+
+- [Troubleshooting required status checks](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/collaborating-on-repositories-with-code-quality-features/troubleshooting-required-status-checks) (R2)
+- [Dependency caching reference](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching) (R4)
+- [Available rules for rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets) (R6)
