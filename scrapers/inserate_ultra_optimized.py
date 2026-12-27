@@ -570,6 +570,7 @@ class UltraOptimizedScraper:
         page: int = 1,
         page_count: int = 1,
         min_publish_date: datetime = None,
+        category_id: int | None = None,
     ) -> dict[str, Any]:
         """
         Ultra-optimized multi-page scraping with all performance enhancements.
@@ -603,6 +604,7 @@ class UltraOptimizedScraper:
                     min_price=min_price,
                     max_price=max_price,
                     page=page_num,
+                    category_id=category_id,
                 )
                 return await self.ultra_optimized_fetch_page(
                     url,
@@ -813,6 +815,7 @@ async def ultra_optimized_scrape_inserate(
     page: int = 1,
     page_count: int = 1,
     min_publish_date: datetime = None,
+    category_id: int | None = None,
 ) -> dict[str, Any]:
     """
     Direct function for ultra-optimized scraping.
@@ -836,6 +839,7 @@ async def ultra_optimized_scrape_inserate(
             page=page,
             page_count=page_count,
             min_publish_date=min_publish_date,
+            category_id=category_id,
         )
     finally:
         await scraper.cleanup()

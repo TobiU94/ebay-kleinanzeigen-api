@@ -12,6 +12,7 @@ def build_search_url(
     min_price: int | None,
     max_price: int | None,
     page: int,
+    category_id: int | None = None,
 ) -> str:
     """Return the URL of one result page for the given search filters."""
     price_path = ""
@@ -23,5 +24,7 @@ def build_search_url(
     filters = {"keywords": query, "locationStr": location, "radius": radius}
     query_string = urlencode({name: value for name, value in filters.items() if value})
 
-    url = f"{KLEINANZEIGEN_BASE_URL}{price_path}/s-seite:{page}"
+    category_path = "" if category_id is None else f"/c{category_id}"
+
+    url = f"{KLEINANZEIGEN_BASE_URL}{price_path}/s-seite:{page}{category_path}"
     return f"{url}?{query_string}" if query_string else url

@@ -86,3 +86,25 @@ def test_build_search_url_without_category(filters, expected_url):
 
 def test_build_search_url_uses_given_page():
     assert build_search_url(**(NO_FILTERS | {"page": 3})) == f"{BASE}/s-seite:3"
+
+
+@pytest.mark.parametrize(
+    ("filters", "expected_url"),
+    [
+        pytest.param(
+            {"query": "Gaming PC", "category_id": 228},
+            f"{BASE}/s-seite:1/c228?keywords=Gaming+PC",
+            id="query and category",
+        ),
+        pytest.param(
+            {"category_id": 228}, f"{BASE}/s-seite:1/c228", id="category only"
+        ),
+        pytest.param(
+            {"query": "Gaming PC", "category_id": 99999},
+            f"{BASE}/s-seite:1/c99999?keywords=Gaming+PC",
+            id="unknown category is left to Kleinanzeigen",
+        ),
+    ],
+)
+def test_build_search_url_with_category(filters, expected_url):
+    assert build_search_url(**(NO_FILTERS | filters)) == expected_url
