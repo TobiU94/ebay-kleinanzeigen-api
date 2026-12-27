@@ -50,7 +50,7 @@
 
 - [X] T006 [P] [US1] Add tests in `tests/test_search_url.py`: `build_search_url` with `category_id=228` appends `/c228` after the page segment, with a query and with the category alone (`/s-seite:1/c228`); `category_id=99999` is appended the same way (FR-002, FR-007, FR-009). Fails: unknown argument
 - [X] T007 [P] [US1] Create `tests/test_category_param.py` with a `TestClient` app and a scraper stub that records its arguments (pattern: `tests/test_response_schema.py`). On `GET /inserate`: `228` and `99999` arrive as integers; leaving `category_id` out passes `None`; `abc`, `0` and `-5` return 422 with an error located at `category_id` (FR-001, FR-003, FR-008, FR-009). Fails: the parameter does not exist
-- [ ] T008 [US1] Add a test in `tests/test_category_param.py`: when the scraper raises an unexpected error, `GET /inserate` logs it and answers 500 (constitution II). Fails: nothing is logged
+- [X] T008 [US1] Add a test in `tests/test_category_param.py`: when the scraper raises an unexpected error, `GET /inserate` logs it and answers 500 (constitution II). Fails: nothing is logged
 - [X] T009 [US1] Add a test in `tests/test_category_param.py` that runs the scraper with the stubs from T002 (`tests/conftest.py`), `category_id=228`, all other filters, `page=2` and `page_count=3`: pages 2, 3 and 4 are requested, each URL with `/c228` and all filters (FR-005); the same search without a category makes the same number of requests (SC-005). Fails: unknown argument
 - [X] T010 [US1] Add a test in `tests/test_category_param.py` that the generated OpenAPI document describes `category_id` on `GET /inserate`, including where to find the ID (FR-012). Fails: the parameter does not exist
 
@@ -59,7 +59,7 @@
 - [X] T011 [US1] Add `category_id: int | None = None` to `build_search_url` in `utils/search_url.py` and append `/c{category_id}` when it is set (data-model.md, "Search URL", column "With `category_id`"). T006 passes
 - [X] T012 [US1] Pass `category_id` through `ultra_optimized_scrape_inserate` and `UltraOptimizedScraper.ultra_optimized_scrape` to `build_search_url` in `scrapers/inserate_ultra_optimized.py`. T009 passes
 - [X] T013 [US1] Create `routers/search_parameters.py` with one reusable `Annotated` type for `category_id`, validated as defined in data-model.md, `Search request.category_id`, with a description that says where to find the ID. Use it for the new `category_id` query parameter in `routers/inserate_ultra.py` and pass the value to the scraper. Add the missing return type hint to the endpoint function (constitution II). T007 and T010 pass
-- [ ] T014 [US1] Log unexpected errors with their traceback before the 500 response in `routers/inserate_ultra.py`. T008 passes
+- [X] T014 [US1] Log unexpected errors with their traceback before the 500 response in `routers/inserate_ultra.py`. T008 passes
 
 **Checkpoint**: The category filter works on `GET /inserate`. This is the MVP.
 

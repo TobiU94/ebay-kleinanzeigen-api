@@ -88,6 +88,21 @@ def test_api_docs_explain_where_to_find_the_category_id(client, path, router):
     assert "k0c228l14447r200" in category["description"]
 
 
+@on_every_search_endpoint
+def test_unexpected_search_error_is_logged(client, monkeypatch, caplog, path, router):
+    async def failing_search(**kwargs: Any) -> dict[str, Any]:
+        raise RuntimeError("search broke")
+
+    monkeypatch.setattr(router, "ultra_optimized_scrape_inserate", failing_search)
+
+    response = client.get(path)
+
+    assert response.status_code == 500
+    [record] = [r for r in caplog.records if r.name == router.__name__]
+    assert record.levelname == "ERROR"
+    assert "search broke" in str(record.exc_info[1])
+
+
 async def test_category_and_filters_apply_to_every_page(
     stub_browser_manager, requested_urls
 ):

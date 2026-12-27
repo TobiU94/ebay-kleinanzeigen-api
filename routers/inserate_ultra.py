@@ -2,6 +2,7 @@
 Ultra-optimized router for maximum performance scraping.
 """
 
+import logging
 from datetime import datetime
 from typing import Any
 
@@ -10,6 +11,8 @@ from fastapi import APIRouter, HTTPException, Query, Request
 from routers.search_parameters import CategoryId
 from schemas import ErrorResponse, SearchResponse
 from scrapers.inserate_ultra_optimized import ultra_optimized_scrape_inserate
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
@@ -89,4 +92,5 @@ async def get_inserate_ultra_optimized(
     except HTTPException:
         raise
     except Exception:
+        logger.exception("GET /inserate failed")
         raise HTTPException(status_code=500, detail="Internal server error")
