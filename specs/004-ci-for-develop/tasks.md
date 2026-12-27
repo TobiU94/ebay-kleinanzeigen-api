@@ -110,7 +110,7 @@ Each task uses its own throwaway branch from `feature/004-ci-for-develop` and a 
 ### Before the merge
 
 - [X] T038 [US3] (owner) Limit the allowed merge methods in the rulesets: squash and merge commit for `develop`, merge commit only for `main` (`specs/004-ci-for-develop/contracts/checks.md`). Read them back through the GitHub API
-- [ ] T024 [US3] Add a section on the automatic checks to `CONTRIBUTING.md`: which checks run when, the owner's settings including approval for first-time contributors, and how to switch a ruleset off and on in an emergency (FR-010). In "Syncing from the upstream repository", add that for conflicts in `ci.yml` our version is kept and only useful changes, such as newer tool versions, are carried over. Link to it from section 7, "Pull requests"
+- [X] T024 [US3] Add a section on the automatic checks to `CONTRIBUTING.md`: which checks run when, the owner's settings including approval for first-time contributors, and how to switch a ruleset off and on in an emergency (FR-010). In "Syncing from the upstream repository", add that for conflicts in `ci.yml` our version is kept and only useful changes, such as newer tool versions, are carried over. Link to it from section 7, "Pull requests"
 - [ ] T025 [US3] (owner) Review the pull request and squash-merge it into `develop`, once T016 to T020, T024 and T038 are done
 
 ### After the merge
