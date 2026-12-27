@@ -114,8 +114,9 @@ def map_to_inserate_params(parsed: dict) -> tuple[dict, dict]:
     Map parsed URL params to /inserate API params.
 
     Returns:
-        inserate_params: only keys the current /inserate endpoint understands
-        unmapped:        everything that could not be expressed via /inserate yet
+        inserate_params: the converted keys, ready for /inserate
+        unmapped:        everything else, including category_id, which /inserate
+                         accepts but this conversion doesn't map
     """
     inserate_params = {}
 

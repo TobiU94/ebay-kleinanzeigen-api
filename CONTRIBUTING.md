@@ -85,6 +85,7 @@ Spec Kit feature. Tooling, CI and documentation changes don't need one.
 | Plan it | `/speckit-plan` | `plan.md`, `research.md`, contracts, quickstart |
 | Break it into tasks | `/speckit-tasks` | `tasks.md` |
 | Build it | `/speckit-implement` | code and tests |
+| Wrap it up after the merge | `/feature-wrapup <NNN>` | report, docs pull request, deleted branches |
 
 The commands are Claude Code skills in [`.claude/skills/`](.claude/skills/). Each plan must pass
 the Constitution Check before work starts.
