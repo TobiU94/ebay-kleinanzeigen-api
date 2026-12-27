@@ -73,7 +73,7 @@
 
 The shared URL builder from Phases 2 and 3 already combines the filters, and T009 already covers several pages, so this test should pass at once. If it fails, fix `utils/search_url.py` or `scrapers/inserate_ultra_optimized.py` before moving on.
 
-- [ ] T015 [US2] Add tests in `tests/test_search_url.py` for `category_id` with every other filter: the exact page 2 URL in contracts/search-endpoints.md ("Example"), min price only, and location with radius but no query (FR-004, FR-006)
+- [X] T015 [US2] Add tests in `tests/test_search_url.py` for `category_id` with every other filter: the exact page 2 URL in contracts/search-endpoints.md ("Example"), min price only, and location with radius but no query (FR-004, FR-006)
 
 **Checkpoint**: Combined filters are protected by offline tests for every page.
 

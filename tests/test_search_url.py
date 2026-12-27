@@ -108,3 +108,34 @@ def test_build_search_url_uses_given_page():
 )
 def test_build_search_url_with_category(filters, expected_url):
     assert build_search_url(**(NO_FILTERS | filters)) == expected_url
+
+
+@pytest.mark.parametrize(
+    ("filters", "expected_url"),
+    [
+        pytest.param(
+            {
+                "query": "Gaming PC",
+                "location": "Weilburg",
+                "radius": 200,
+                "max_price": 600,
+                "page": 2,
+            },
+            f"{BASE}/s-preis::600/s-seite:2/c228"
+            "?keywords=Gaming+PC&locationStr=Weilburg&radius=200",
+            id="example from the contract",
+        ),
+        pytest.param(
+            {"min_price": 100}, f"{BASE}/s-preis:100:/s-seite:1/c228", id="min price"
+        ),
+        pytest.param(
+            {"location": "Weilburg", "radius": 200},
+            f"{BASE}/s-seite:1/c228?locationStr=Weilburg&radius=200",
+            id="location without query",
+        ),
+    ],
+)
+def test_build_search_url_combines_category_with_other_filters(filters, expected_url):
+    url = build_search_url(**(NO_FILTERS | filters | {"category_id": 228}))
+
+    assert url == expected_url
