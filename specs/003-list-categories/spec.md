@@ -17,6 +17,7 @@
 - Q: Should a search with a category ID read the category list if there is no list yet or it is older than 24 hours? → A: Yes, at the same time as the search. If reading fails, the search uses the older list, or returns its results without a warning if there is none.
 - Q: How soon should the API try again after it failed to read the overview? → A: After 5 minutes, at the first request that needs the list.
 - Q: How should the API recognise that it read only part of the category list? → A: By checking the page's structure: every entry has an ID and a name, no ID or path occurs twice, and every top-level category has subcategories. Otherwise the whole list is rejected.
+- Q: Does the limit of one read in 24 hours also hold across restarts and several processes? → A: No, it applies per running process. The list isn't saved to disk.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -125,7 +126,7 @@ The bot searches with an ID that doesn't exist, because it made it up or uses an
 - **SC-001**: The list contains 100% of the categories on Kleinanzeigen's overview at the time it was read, and no others.
 - **SC-002**: For a sample of at least 10 categories without subcategories, from different top-level categories, a search with the listed ID returns only listings from that category. The sample includes at least one second entry, whose listings carry the ID of the other entry.
 - **SC-003**: A client can get from a category name to a working category search with two requests to the API and no other source.
-- **SC-004**: No matter how many clients ask, the API reads the overview from Kleinanzeigen at most once in 24 hours while that succeeds. While it fails, the API tries at most once every 5 minutes.
+- **SC-004**: No matter how many clients ask, the API reads the overview from Kleinanzeigen at most once in 24 hours while that succeeds. While it fails, the API tries at most once every 5 minutes. Both limits apply per running process of the API; a restart starts over.
 - **SC-005**: Existing searches return the same listings as before.
 - **SC-006**: 100% of searches with an ID that isn't in the list carry the warning, whether or not a client has requested the categories before, and no search with a listed ID or without a category does. The only exception is a search while the overview can't be read and there is no earlier list.
 
@@ -137,5 +138,6 @@ The bot searches with an ID that doesn't exist, because it made it up or uses an
 - **Read live and kept for a while, not stored in the project**: A stored list would become outdated without anyone noticing. Categories change rarely, so 24 hours is current enough.
 - **The full list is small enough for a client to read at once**: 164 entries need no paging, search or filtering.
 - **Out of scope**: suggesting a category for a search term, embeddings or other semantic matching, category names as a search filter, translations, and the filters that exist only inside a category (such as car brand).
+- **No category warning for `POST /inserate-by-url`**: It takes complete Kleinanzeigen addresses, normally copied from the website, where the category ID is real. Checking the ID there would also need addresses to be read reliably, which is feature 002 (on hold).
 - **Listing counts are left out**: The overview also shows the number of listings per category. No client needs it so far, and it would change with every reading.
 - **Limit of the completeness check**: Entries that disappear from the overview without leaving a gap can't be told apart from categories Kleinanzeigen has removed. The API doesn't compare the number of categories with the last list, because that would reject genuine changes.
