@@ -86,3 +86,23 @@ For a parent category, compare result counts instead: it must return more than o
 **Rationale**: It needs no code, and every website URL with a category selected contains the ID.
 
 **Alternatives considered**: Reporting the ID through `POST /convert-url`. Live checks on 2026-12-11 showed that it misreads the URLs the website produces when a place is set, including the category ID. Fixing that is feature 002 (`002-convert-url-website-urls`), which is on hold, so this part is deferred.
+
+## R9. Does the finished feature match the website?
+
+**Finding (live, 2026-12-27)**: Yes. Results of the [quickstart](quickstart.md) checks against the running API ("Gaming PC", unless noted):
+
+| Check | Filters | `total_results` | Listings returned | Categories in listing URLs | `time_taken` |
+|---|---|---|---|---|---|
+| 1 | none | 20,743 | 27 | `228`, `225` | 3.8 s |
+| 2 | `c228` | 11,089 | 27 | only `228` | 4.6 s |
+| 3 | `c228`, Weilburg, 200 km, max. 600 €, 2 pages | 2,757 | 53, highest price 600 € | only `228` | 7.7 s |
+| 4 | as 3, but 10 km and 1 page | 4 | 14 (see below) | only `228` | 2.4 s |
+| 5 | `c228` without search term | 48,214 | 27 | only `228` | 3.4 s |
+| 6 | `c99999` | 20,743, same as check 1 | 27 | `228`, `225` | 3.9 s |
+
+- **Website comparison (SC-002)**: the search form with the filters of check 3 led to `/s-pcs/weilburg/preis::600/gaming-pc/k0c228l14447r200` and also reported 2,757.
+- **Check 7**: `abc`, `0` and `-5` gave a 422 naming `category_id` on both endpoints.
+- **Checks 8 and 10**: covered by `tests/test_category_live.py`, which passed.
+- **Check 9**: one page request with and without the category. The times are an indication only.
+
+**Known limitation, not caused by this feature**: when a search has few hits, Kleinanzeigen adds a block of alternative listings from further away (`srchrslt-adtable-altads`), and the scraper returns those too. In check 4, 10 of the 14 listings came from that block, up to 18 km away. The same happens without a category: "Gaming PC" within 5 km of Weilburg, at most 600 €, reported 1 hit and returned 11 listings. `total_results` is correct in both cases. Filtering them out would change existing searches (FR-003), so it needs its own spec.
