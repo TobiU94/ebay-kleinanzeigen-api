@@ -22,8 +22,8 @@
 
 **Purpose**: Start from the current devcontainer.
 
-- [ ] T001 Merge `develop` into `feature/004-ci-for-develop`; this brings in #13, which changes `.devcontainer/Dockerfile` and `CONTRIBUTING.md`
-- [ ] T002 Run `uv run pytest -q`, and run `uv run pre-commit run --all-files` in a fresh clone (`CLAUDE.md`); both must pass before `.github/workflows/ci.yml` is changed
+- [X] T001 Merge `develop` into `feature/004-ci-for-develop`; this brings in #13, which changes `.devcontainer/Dockerfile` and `CONTRIBUTING.md`
+- [X] T002 Run `uv run pytest -q`, and run `uv run pre-commit run --all-files` in a fresh clone (`CLAUDE.md`); both must pass before `.github/workflows/ci.yml` is changed
 
 ---
 
@@ -35,11 +35,11 @@
 
 ### Tests and lint (research R9, R10)
 
-- [ ] T033 Add a test in `tests/test_extract_ads_astro.py`: `_extract` gets a page with an image from a local HTTP server on `127.0.0.1`, and the server must receive no request (FR-007). Don't use a Kleinanzeigen address, so the failing test doesn't contact it either. Fails: the server receives a request
-- [ ] T034 In `_extract` in `tests/test_extract_ads_astro.py`, block every request of the page before its content is set. T033 passes
-- [ ] T035 Add a test in `tests/test_extract_ads_astro.py`: when starting Chromium raises an error, `_extract` passes it on. Turn a `pytest.skip.Exception` into a failure explicitly, otherwise the test itself would only be skipped. Fails: `_extract` skips
-- [ ] T036 Remove the skip from `_extract` in `tests/test_extract_ads_astro.py`, so that a missing browser makes the tests fail. T035 passes
-- [ ] T037 [P] Add the hook `check-json` to `.pre-commit-config.yaml`. In a fresh clone, confirm that lint passes, and that it fails when a comma is missing in `.devcontainer/devcontainer.json`
+- [X] T033 Add a test in `tests/test_extract_ads_astro.py`: `_extract` gets a page with an image from a local HTTP server on `127.0.0.1`, and the server must receive no request (FR-007). Don't use a Kleinanzeigen address, so the failing test doesn't contact it either. Fails: the server receives a request
+- [X] T034 In `_extract` in `tests/test_extract_ads_astro.py`, block every request of the page before its content is set. T033 passes
+- [X] T035 Add a test in `tests/test_extract_ads_astro.py`: when starting Chromium raises an error, `_extract` passes it on. Turn a `pytest.skip.Exception` into a failure explicitly, otherwise the test itself would only be skipped. Fails: `_extract` skips
+- [X] T036 Remove the skip from `_extract` in `tests/test_extract_ads_astro.py`, so that a missing browser makes the tests fail. T035 passes
+- [X] T037 [P] Add the hook `check-json` to `.pre-commit-config.yaml`. In a fresh clone, confirm that lint passes, and that it fails when a comma is missing in `.devcontainer/devcontainer.json`
 
 ### Publishing
 
