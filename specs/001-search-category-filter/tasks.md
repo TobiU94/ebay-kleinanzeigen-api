@@ -32,9 +32,9 @@
 **⚠️ CRITICAL**: No user story work can begin until this phase is complete.
 
 - [X] T002 Write a test in `tests/test_search_url.py` that pins the URLs the scraper requests today: call `UltraOptimizedScraper.ultra_optimized_scrape` with `ultra_optimized_fetch_page` replaced by a stub that records each URL and returns one listing, a successful `PageMetrics` and no extras. The scraper also needs a stub browser manager with `_semaphore` (an `asyncio.Semaphore`, read when the scraper is created) and `get_performance_metrics()` returning `contexts_in_use` and `contexts_in_pool` as numbers; no real browser is started. Put both stubs in a new `tests/conftest.py` as fixtures, because T009 uses them too. Cover: nothing set; query only; query with umlauts and `&`; min price only; max price only; all filters; `page=2, page_count=3`. Write the expected URLs out in full. Passes at once (FR-003)
-- [ ] T003 Add tests in `tests/test_search_url.py` that call `build_search_url(query, location, radius, min_price, max_price, page)` from `utils/search_url.py` directly and expect the same URLs as T002. Fails: the module does not exist
-- [ ] T004 Create `build_search_url` with type hints in `utils/search_url.py`, with the base URL as a named constant, by moving the logic from the block `# Build URLs efficiently` in `scrapers/inserate_ultra_optimized.py`. URL shapes: data-model.md, "Search URL", column "Without `category_id`"
-- [ ] T005 Replace that block in `scrapers/inserate_ultra_optimized.py` with one `build_search_url` call per page inside `create_page_task`; give `create_page_task` a return type hint (constitution II); remove imports that are no longer used. T002 and T003 pass
+- [X] T003 Add tests in `tests/test_search_url.py` that call `build_search_url(query, location, radius, min_price, max_price, page)` from `utils/search_url.py` directly and expect the same URLs as T002. Fails: the module does not exist
+- [X] T004 Create `build_search_url` with type hints in `utils/search_url.py`, with the base URL as a named constant, by moving the logic from the block `# Build URLs efficiently` in `scrapers/inserate_ultra_optimized.py`. URL shapes: data-model.md, "Search URL", column "Without `category_id`"
+- [X] T005 Replace that block in `scrapers/inserate_ultra_optimized.py` with one `build_search_url` call per page inside `create_page_task`; give `create_page_task` a return type hint (constitution II); remove imports that are no longer used. T002 and T003 pass
 
 **Checkpoint**: All offline tests pass and every URL is the same as before.
 

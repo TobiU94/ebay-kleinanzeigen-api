@@ -13,7 +13,6 @@ import re
 import time
 from datetime import date, datetime, timedelta
 from typing import Any
-from urllib.parse import urlencode
 
 from fastapi import HTTPException
 
@@ -34,6 +33,7 @@ from utils.error_handling import (
     error_handling_context,
 )
 from utils.performance import PageMetrics, PerformanceTracker
+from utils.search_url import build_search_url
 
 
 def _page_has_old_listings(results: list, min_publish_date: datetime) -> bool:
@@ -587,41 +587,23 @@ class UltraOptimizedScraper:
         with error_handling_context(
             operation="ultra_multi_page_scrape", logger=logger
         ) as ctx:
-            # Build URLs efficiently
-            base_url = "https://www.kleinanzeigen.de"
-
-            # Optimized URL building
-            price_path = ""
-            if min_price is not None or max_price is not None:
-                min_str = str(min_price) if min_price is not None else ""
-                max_str = str(max_price) if max_price is not None else ""
-                price_path = f"/s-preis:{min_str}:{max_str}"
-
-            search_path = f"{price_path}/s-seite:{{page}}"
-
-            params = {}
-            if query:
-                params["keywords"] = query
-            if location:
-                params["locationStr"] = location
-            if radius:
-                params["radius"] = radius
-
-            param_string = f"?{urlencode(params)}" if params else ""
-            search_url = (
-                base_url
-                + search_path.format(price_path=price_path, page="{page}")
-                + param_string
-            )
-
             # Create page fetch tasks; the first page also grabs the
             # breadcrumb so we learn the real result/page count up front.
             pages_dispatched = 0
 
-            async def create_page_task(page_num: int):
+            async def create_page_task(
+                page_num: int,
+            ) -> tuple[list[dict], PageMetrics, dict[str, str]]:
                 nonlocal pages_dispatched
                 pages_dispatched += 1
-                url = search_url.format(page=page_num)
+                url = build_search_url(
+                    query=query,
+                    location=location,
+                    radius=radius,
+                    min_price=min_price,
+                    max_price=max_price,
+                    page=page_num,
+                )
                 return await self.ultra_optimized_fetch_page(
                     url,
                     page_num,

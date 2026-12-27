@@ -11,8 +11,18 @@ Run with:
 import pytest
 
 from scrapers.inserate_ultra_optimized import ultra_optimized_scrape_inserate
+from utils.search_url import build_search_url
 
 BASE = "https://www.kleinanzeigen.de"
+
+NO_FILTERS = {
+    "query": None,
+    "location": None,
+    "radius": None,
+    "min_price": None,
+    "max_price": None,
+    "page": 1,
+}
 
 # (filters, URL of page 1) for searches without a category
 URLS_WITHOUT_CATEGORY = [
@@ -67,3 +77,12 @@ async def test_scraper_requests_every_page(stub_browser_manager, requested_urls)
         f"{BASE}/s-preis::600/s-seite:3?keywords=Gaming+PC",
         f"{BASE}/s-preis::600/s-seite:4?keywords=Gaming+PC",
     ]
+
+
+@pytest.mark.parametrize(("filters", "expected_url"), URLS_WITHOUT_CATEGORY)
+def test_build_search_url_without_category(filters, expected_url):
+    assert build_search_url(**(NO_FILTERS | filters)) == expected_url
+
+
+def test_build_search_url_uses_given_page():
+    assert build_search_url(**(NO_FILTERS | {"page": 3})) == f"{BASE}/s-seite:3"
