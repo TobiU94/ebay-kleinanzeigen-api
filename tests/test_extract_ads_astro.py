@@ -12,10 +12,13 @@ import asyncio
 import html
 import json
 from datetime import date, datetime
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
+from threading import Thread
 
 import pytest
-from playwright.async_api import async_playwright
+from playwright.async_api import BrowserType, async_playwright
+from playwright.async_api import Error as PlaywrightError
 
 from scrapers.inserate_ultra_optimized import (
     UltraOptimizedScraper,
@@ -29,12 +32,10 @@ FIXTURE = Path(__file__).parent / "fixtures" / "search_results_astro.html"
 
 async def _extract(html: str) -> list:
     async with async_playwright() as p:
-        try:
-            browser = await p.chromium.launch(headless=True)
-        except Exception as exc:  # pragma: no cover - depends on local setup
-            pytest.skip(f"Chromium not available: {exc}")
+        browser = await p.chromium.launch(headless=True)
         try:
             page = await browser.new_page()
+            await page.route("**/*", lambda route: route.abort())
             await page.set_content(html)
             # Bypass __init__: extraction only needs the DOM helpers, not the
             # browser manager / uvloop setup.
@@ -48,6 +49,46 @@ async def _extract(html: str) -> list:
 def ads() -> dict:
     results = asyncio.run(_extract(FIXTURE.read_text(encoding="utf-8")))
     return {ad["adid"]: ad for ad in results}
+
+
+@pytest.fixture
+def image_server():
+    """Local HTTP server that records the paths requested from it."""
+    requested_paths: list[str] = []
+
+    class RecordingHandler(BaseHTTPRequestHandler):
+        def do_GET(self) -> None:
+            requested_paths.append(self.path)
+            self.send_error(404)
+
+        def log_message(self, *args: object) -> None:
+            """Keep the test output free of access logs."""
+
+    server = HTTPServer(("127.0.0.1", 0), RecordingHandler)
+    Thread(target=server.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{server.server_port}", requested_paths
+    server.shutdown()
+    server.server_close()
+
+
+def test_extraction_loads_nothing_from_the_network(image_server):
+    # Saved pages link images on Kleinanzeigen's servers; offline tests must not fetch them.
+    base_url, requested_paths = image_server
+    asyncio.run(_extract(f'<img src="{base_url}/listing.jpg">'))
+    assert requested_paths == []
+
+
+def test_missing_browser_fails_instead_of_skipping(monkeypatch):
+    async def launch_without_browser(*args: object, **kwargs: object) -> None:
+        raise PlaywrightError("Executable doesn't exist")
+
+    monkeypatch.setattr(BrowserType, "launch", launch_without_browser)
+    try:
+        with pytest.raises(PlaywrightError, match="Executable doesn't exist"):
+            asyncio.run(_extract("<p></p>"))
+    except pytest.skip.Exception:
+        # Without this, a skip would mark this test as skipped, not as failed.
+        pytest.fail("A missing browser skipped the test")
 
 
 def test_all_listings_extracted(ads):
