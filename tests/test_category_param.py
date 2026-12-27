@@ -6,7 +6,86 @@ Run with:
   pytest tests/test_category_param.py -v
 """
 
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+
+import routers.inserate_ultra as inserate_router
+from main import app
 from scrapers.inserate_ultra_optimized import ultra_optimized_scrape_inserate
+
+ENDPOINTS = [pytest.param("/inserate", inserate_router, id="inserate")]
+on_every_search_endpoint = pytest.mark.parametrize(("path", "router"), ENDPOINTS)
+
+
+@pytest.fixture
+def client(monkeypatch: pytest.MonkeyPatch) -> TestClient:
+    """The real app with a stand-in browser manager; scrapers are stubbed."""
+    monkeypatch.setattr(app.state, "browser_manager", object(), raising=False)
+    return TestClient(app)
+
+
+def _stub_search(monkeypatch: pytest.MonkeyPatch, router) -> list[dict[str, Any]]:
+    """Replace the router's search scraper and record the arguments of each call."""
+    calls: list[dict[str, Any]] = []
+
+    async def search_stub(**kwargs: Any) -> dict[str, Any]:
+        calls.append(kwargs)
+        return {
+            "success": True,
+            "results": [],
+            "unique_results": 0,
+            "time_taken": 0.1,
+            "performance_metrics": {},
+        }
+
+    monkeypatch.setattr(router, "ultra_optimized_scrape_inserate", search_stub)
+    return calls
+
+
+@on_every_search_endpoint
+@pytest.mark.parametrize("category_id", [228, 99999])
+def test_category_reaches_the_scraper(client, monkeypatch, path, router, category_id):
+    calls = _stub_search(monkeypatch, router)
+
+    response = client.get(path, params={"category_id": category_id})
+
+    assert response.status_code == 200
+    assert [call["category_id"] for call in calls] == [category_id]
+
+
+@on_every_search_endpoint
+def test_category_is_optional(client, monkeypatch, path, router):
+    calls = _stub_search(monkeypatch, router)
+
+    response = client.get(path, params={"query": "Gaming PC"})
+
+    assert response.status_code == 200
+    assert [call["category_id"] for call in calls] == [None]
+
+
+@on_every_search_endpoint
+@pytest.mark.parametrize("value", ["abc", "0", "-5"])
+def test_malformed_category_is_rejected(client, monkeypatch, path, router, value):
+    calls = _stub_search(monkeypatch, router)
+
+    response = client.get(path, params={"category_id": value})
+
+    assert response.status_code == 422
+    [error] = response.json()["detail"]
+    assert error["loc"] == ["query", "category_id"]
+    assert error["input"] == value
+    assert calls == []
+
+
+@on_every_search_endpoint
+def test_api_docs_explain_where_to_find_the_category_id(client, path, router):
+    parameters = client.get("/openapi.json").json()["paths"][path]["get"]["parameters"]
+
+    [category] = [p for p in parameters if p["name"] == "category_id"]
+    assert category["required"] is False
+    assert "k0c228l14447r200" in category["description"]
 
 
 async def test_category_and_filters_apply_to_every_page(
