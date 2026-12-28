@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-27
 
-**Status**: Implemented (PR #14; merged 2026-12-28). Requiring the checks on `main` and checking the publishing there wait for the next release (tasks T031 and T032).
+**Status**: Released in v0.2.0 (PR #14; 2026-12-28)
 
 **Input**: User description: "Make CI check pull requests to develop. Publishing the Docker image stays limited to main and version tags. Check whether CI runs inside the devcontainer as the constitution requires. Documentation only for now, to be followed up later."
 
@@ -114,7 +114,7 @@ The owner is about to merge, but a check has failed or is still running. The mer
   - GitHub reports 0 runs for this repository. Why is not yet confirmed; the most likely reason is that automatic runs aren't enabled for the fork, or that nothing has been pushed to `main` since the fork was made.
   - Tests and lint run in a separately assembled environment, not in the development container, which is never built.
   - Neither `main` nor `develop` is protected.
-- **Update (2026-12-27, after planning)**: Automatic runs are enabled for the repository (research.md, R1). Both branches now have an active ruleset that requires a pull request and refuses direct pushes, force pushes and deletion. The four checks have been required on `develop` since 2026-12-28; on `main` this follows after the next release.
+- **Update (2026-12-27, after planning)**: Automatic runs are enabled for the repository (research.md, R1). Both branches now have an active ruleset that requires a pull request and refuses direct pushes, force pushes and deletion. The four checks have been required on `develop` and `main` since 2026-12-28.
 - **The owner makes the settings**: Enabling automatic runs and protecting branches are settings on GitHub that only the owner can change. This feature describes them.
 - **Normally no spec would be needed**: The constitution exempts CI changes. This one exists so the topic isn't forgotten and can be picked up later.
 - **Out of scope**: running the live tests automatically, automatic releases, and changes to the API.
