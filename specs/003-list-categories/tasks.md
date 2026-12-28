@@ -164,8 +164,8 @@ Phase 2 already builds the paths, so this test should pass at once. If it fails,
 - [X] T037 [US3] Add tests in `tests/test_category_directory.py` for `refresh()`: it reads despite a current list and despite a failure less than 5 minutes ago; the new list is returned by `get()`; a failed refresh raises with the reason, and `get()` still returns the old list; simultaneous refreshes each read, but never at the same time (FR-013)
 - [X] T038 [US3] Add tests in `tests/test_categories_endpoint.py`: `refresh=true` returns the new list, `503` with the reason when that read fails although there is an old list, and `refresh` is the only parameter in the API docs (FR-009, FR-013)
 - [X] T039 [US3] Add `refresh()` to `utils/category_directory.py` and the parameter to `routers/categories.py`. T037 and T038 pass
-- [ ] T040 Add quickstart check 9 to `tests/test_categories_live.py`, run it, and record the result in `research.md`
-- [ ] T041 [P] Describe `refresh` in `README.md`, including the changelog entry
+- [X] T040 Add quickstart check 9 to `tests/test_categories_live.py`, run it, and record the result in `research.md`
+- [X] T041 [P] Describe `refresh` in `README.md`, including the changelog entry
 
 ---
 

@@ -1,6 +1,6 @@
 """
 Live integration tests for the category list and the warning about unknown
-categories (specs/003-list-categories/quickstart.md, checks 1, 2, 5, 6 and 7).
+categories (specs/003-list-categories/quickstart.md, checks 1, 2, 5, 6, 7 and 9).
 
 Requires the server to be running:
   uvicorn main:app
@@ -73,6 +73,15 @@ def test_category_list_is_complete_and_current(get):
     assert paths[PCS] == "Elektronik > PCs"
     age = datetime.now(UTC) - datetime.fromisoformat(response["read_at"])
     assert timedelta(0) <= age < timedelta(hours=24)
+
+
+def test_refresh_reads_the_list_again_every_time(get):
+    first = get("/categories", refresh=True)
+    second = get("/categories", refresh=True)
+
+    read_at = [datetime.fromisoformat(r["read_at"]) for r in (first, second)]
+    assert read_at[0] < read_at[1]
+    assert get("/categories")["read_at"] == second["read_at"]
 
 
 def test_second_entry_returns_the_listings_of_the_first(get):

@@ -509,7 +509,11 @@ curl -X POST http://localhost:8000/convert-url \
 
 **Endpoint:** `GET /categories`
 
-**Description:** Returns all categories from [Kleinanzeigen's category overview](https://www.kleinanzeigen.de/s-kategorien.html), in the order of the website. Use it to [find a category ID](#finding-a-category-id) for a search. It has no parameters.
+**Description:** Returns all categories from [Kleinanzeigen's category overview](https://www.kleinanzeigen.de/s-kategorien.html), in the order of the website. Use it to [find a category ID](#finding-a-category-id) for a search.
+
+##### Query Parameters
+
+- **`refresh`** *(boolean, optional)*: `true` reads the list from Kleinanzeigen now instead of using the one the API keeps for 24 hours (default `false`). If that fails, the answer is HTTP 503 with the reason, even if there is an older list; requests without `refresh` still get that one. Meant for testing: every such request loads a page from Kleinanzeigen, so don't use it in regular operation.
 
 ##### Example Response
 
@@ -682,7 +686,7 @@ Distributed under the MIT License. See `LICENSE` for more information.
 
 #### New endpoint
 
-- **`GET /categories`** returns all Kleinanzeigen categories with ID, name, parent and path, so that clients can choose a valid `category_id`.
+- **`GET /categories`** returns all Kleinanzeigen categories with ID, name, parent and path, so that clients can choose a valid `category_id`. The list is kept for 24 hours; `refresh=true` reads it again right away, for testing.
 
 #### New response field (non-breaking)
 

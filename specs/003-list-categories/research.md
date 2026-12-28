@@ -99,3 +99,5 @@ Check 8, one subcategory each from ten top-level categories, none with a warning
 | 138 | Haustiere > Fische | 41,250 | 138 |
 | 224 | Mode & Beauty > Beauty & Gesundheit | 482,194 | 224 |
 | 269 | Unterricht & Kurse > Beauty & Gesundheit | 1,604 | 269 |
+
+Check 9, refresh: two `/categories?refresh=true` requests in a row took 1.1 and 1.4 s and returned `read_at` 11:36:51 and 11:36:55 UTC. A plain `/categories` afterwards returned the second list in 3 ms.
