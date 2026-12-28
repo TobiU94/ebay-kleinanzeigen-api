@@ -197,7 +197,8 @@ class SearchResponse(_Model):
         None, description="User-facing warnings; only set when there are any"
     )
     warning_summary: dict[str, Any] | None = Field(
-        None, description="Warning counts by severity; only set when there are warnings"
+        None,
+        description="Counts of the scraper's own warnings by severity, without the one about an unknown category; only set when there are any",
     )
 
 
@@ -231,6 +232,10 @@ class DetailedSearchResponse(_Model):
     page: int | None = Field(None, description="First page number fetched (1-based)")
     pages_fetched: int | None = Field(
         None, description="Number of pages actually requested"
+    )
+    warnings: list[str] | None = Field(
+        None,
+        description="Warning about a `category_id` that isn't in the category list; only set when there is one",
     )
 
 
