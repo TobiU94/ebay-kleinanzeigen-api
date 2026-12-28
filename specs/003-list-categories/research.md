@@ -68,3 +68,32 @@ The warnings the scraper collects during `GET /inserate-detailed` (slow or faile
 **Decision**: No handling; documentation only (spec, Clarifications).
 
 **Rationale**: Eight entries under "Dienstleistungen" return listings that carry another entry's ID. The pairs are in the spec's Assumptions. The live test for SC-002 must therefore expect `236` for listings found with `288`.
+
+## Live validation (2026-12-28)
+
+All checks from the [quickstart](quickstart.md) passed against a freshly started API. Counts are Kleinanzeigen's `total_results`.
+
+| # | Request | Result |
+|---|---|---|
+| 1 | `/inserate?query=Gaming PC&category_id=99999` as the first request | 20,748 hits, listings from several categories, warning names `99999`. The same search without a category: 20,747 hits, no warning |
+| 2 | `/categories` | 164 categories; `read_at` lies within request 1, so the search had read the list |
+| 3 | Comparison with `https://www.kleinanzeigen.de/s-kategorien.html` | Same 164 IDs and names in the same order |
+| 4 | "PCs", "Elektronik", "Nachbarschaftshilfe" | `228` with parent `161`; `161` "Elektronik" and `293` "Dienstleistungen > Elektronik"; `401` "Nachbarschaftshilfe > Nachbarschaftshilfe" |
+| 5 | `/inserate?query=Gaming PC&category_id=228` | 11,086 hits, all listings carry `228`, no warning |
+| 6 | `/inserate?category_id=288` | 34,637 hits, all listings carry `236`, no warning |
+| 7 | 1 and 5 on `/inserate-detailed` | 20,747 hits with the warning; 11,086 hits without |
+
+Check 8, one subcategory each from ten top-level categories, none with a warning:
+
+| ID | Path | Hits | ID on the listings |
+|---|---|---|---|
+| 216 | Auto, Rad & Boot > Autos | 728,601 | 216 |
+| 172 | Elektronik > Audio & Hifi | 450,797 | 172 |
+| 91 | Haus & Garten > Badezimmer | 192,095 | 91 |
+| 118 | Jobs > Ausbildung | 12,243 | 118 |
+| 401 | Nachbarschaftshilfe > Nachbarschaftshilfe | 6,962 | 401 |
+| 289 | Dienstleistungen > Auto, Rad & Boot | 58,714 | 280 (second entry) |
+| 236 | Familie, Kind & Baby > Altenpflege | 34,637 | 236 |
+| 138 | Haustiere > Fische | 41,250 | 138 |
+| 224 | Mode & Beauty > Beauty & Gesundheit | 482,194 | 224 |
+| 269 | Unterricht & Kurse > Beauty & Gesundheit | 1,604 | 269 |
