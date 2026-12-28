@@ -700,6 +700,7 @@ Distributed under the MIT License. See `LICENSE` for more information.
 
 - The API no longer hangs until a restart when more than 20 Kleinanzeigen pages load at the same time. Further pages now wait until a browser context is free.
 - A search over several pages no longer hangs forever if it starts while other requests are loading 10 detail pages.
+- `POST /inserate-by-url` returns the right listings for all pages. With a search term or a location in the URL, the pages after the first were missing or came from an unrelated search.
 
 ---
 
