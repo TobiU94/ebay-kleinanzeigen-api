@@ -139,3 +139,7 @@ def test_build_search_url_combines_category_with_other_filters(filters, expected
     url = build_search_url(**(NO_FILTERS | filters | {"category_id": 228}))
 
     assert url == expected_url
+
+
+def test_fails_on_purpose():
+    assert build_search_url is None
