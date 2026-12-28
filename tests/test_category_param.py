@@ -128,12 +128,13 @@ def test_malformed_category_is_rejected(client, monkeypatch, path, router, value
 
 
 @on_every_search_endpoint
-def test_api_docs_explain_where_to_find_the_category_id(client, path, router):
+def test_api_docs_point_to_the_category_list_and_the_warning(client, path, router):
     parameters = client.get("/openapi.json").json()["paths"][path]["get"]["parameters"]
 
     [category] = [p for p in parameters if p["name"] == "category_id"]
     assert category["required"] is False
-    assert "k0c228l14447r200" in category["description"]
+    assert "GET /categories" in category["description"]
+    assert "warning" in category["description"]
 
 
 @on_every_search_endpoint
