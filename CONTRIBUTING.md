@@ -124,7 +124,7 @@ the Constitution Check before work starts.
 - Build only what the spec asks for.
 - Use the logger, not `print`; don't swallow exceptions.
 
-Formatting and linting run through pre-commit (Ruff plus whitespace, YAML and TOML checks). With
+Formatting and linting run through pre-commit (Ruff plus whitespace, YAML, TOML and JSON checks). With
 the hooks installed they run on every commit; to check everything at once:
 
 ```sh
