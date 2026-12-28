@@ -96,7 +96,7 @@ Several tasks use these, so they are fixed here.
 
 Phase 2 already builds the paths, so this test should pass at once. If it fails, fix `utils/category_list.py` before moving on.
 
-- [ ] T016 [US2] Add tests in `tests/test_category_overview.py` on the fixture's full list: all IDs and paths are unique, and some names occur twice; "Elektronik" is `161` with the path "Elektronik" and `293` with "Dienstleistungen > Elektronik"; `401` has the path "Nachbarschaftshilfe > Nachbarschaftshilfe"; top-level categories have no parent and their name as path (FR-002, FR-004). Passes at once
+- [X] T016 [US2] Add tests in `tests/test_category_overview.py` on the fixture's full list: all IDs and paths are unique, and some names occur twice; "Elektronik" is `161` with the path "Elektronik" and `293` with "Dienstleistungen > Elektronik"; `401` has the path "Nachbarschaftshilfe > Nachbarschaftshilfe"; top-level categories have no parent and their name as path (FR-002, FR-004). Passes at once
 
 **Checkpoint**: Real category names are protected by offline tests.
 

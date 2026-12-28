@@ -62,6 +62,25 @@ def test_special_characters_are_kept(categories):
     assert "Künstler/-in & Musiker/-in" in [c.name for c in categories]
 
 
+def test_ids_and_paths_are_unique_although_names_repeat(categories):
+    assert len({c.id for c in categories}) == len(categories)
+    assert len({c.path for c in categories}) == len(categories)
+    assert len({c.name for c in categories}) < len(categories)
+
+
+def test_path_tells_categories_with_the_same_name_apart(categories):
+    paths = {c.id: c.path for c in categories if c.name == "Elektronik"}
+    assert paths == {161: "Elektronik", 293: "Dienstleistungen > Elektronik"}
+
+    paths = {c.id: c.path for c in categories}
+    assert paths[401] == "Nachbarschaftshilfe > Nachbarschaftshilfe"
+
+
+def test_top_level_category_has_its_name_as_path(categories):
+    top_level = [c for c in categories if c.parent_id is None]
+    assert [c.path for c in top_level] == [c.name for c in top_level]
+
+
 def test_entry_without_a_link_is_not_skipped():
     groups = asyncio.run(
         _extract(
