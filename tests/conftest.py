@@ -1,6 +1,5 @@
 """Shared stubs for tests that run the search scraper without a browser."""
 
-import asyncio
 from types import SimpleNamespace
 
 import pytest
@@ -13,7 +12,7 @@ from utils.performance import PageMetrics
 def stub_browser_manager() -> SimpleNamespace:
     """The parts of the browser manager the scraper reads; starts no browser."""
     return SimpleNamespace(
-        _semaphore=asyncio.Semaphore(4),
+        max_concurrent=4,
         get_performance_metrics=lambda: {
             "contexts_in_use": 0,
             "contexts_in_pool": 0,

@@ -93,6 +93,7 @@ class OptimizedPlaywrightManager:
         self._context_pool: list[BrowserContext] = []
         self._context_in_use: list[BrowserContext] = []
         self._max_contexts = max_contexts
+        self.max_concurrent = max_concurrent
         self._semaphore = asyncio.Semaphore(max_concurrent)
         self._context_slots = asyncio.Semaphore(max_contexts)
 
