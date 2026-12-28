@@ -277,36 +277,10 @@ logging.basicConfig(level=logging.DEBUG)
 # Run tests with debug output
 ```
 
-## Integration with CI/CD
+## Automatic checks
 
-The framework can be integrated into CI/CD pipelines:
-
-```bash
-# Example CI script
-#!/bin/bash
-set -e
-
-# Start API server in background
-python main.py &
-API_PID=$!
-
-# Wait for server to start
-sleep 5
-
-# Run performance validation
-python tests/run_load_tests.py --validation
-
-# Check if performance targets were met
-if [ $? -eq 0 ]; then
-    echo "Performance tests passed"
-else
-    echo "Performance tests failed"
-    exit 1
-fi
-
-# Clean up
-kill $API_PID
-```
+CI runs only the offline tests. The load and integration tests access Kleinanzeigen, so run them by
+hand. See [Automatic checks](../CONTRIBUTING.md#8-automatic-checks).
 
 ## Contributing
 
