@@ -285,12 +285,12 @@ Pages are fetched **sequentially** to avoid IP-level rate limiting by Kleinanzei
 ```
 
 - **`url`** *(string, required)*: Any Kleinanzeigen search or category URL.
-- **`max_pages`** *(integer, optional)*: Number of pages to fetch (default: 1). Each page returns up to 25 listings.
+- **`max_pages`** *(integer, optional)*: Number of pages to fetch (default: 1). Each page returns up to 27 listings: 25 regular ones and 2 promoted ones. Repeated listings are removed.
 - **`min_publish_date`** *(datetime, optional)*: Stop fetching once a page contains listings published before this datetime. Listings older than the threshold are removed from the final results. Format: `YYYY-MM-DDTHH:MM:SS`. Supports intraday precision — e.g. `"2026-05-04T08:00:00"` keeps only listings from that morning onward.
 
 ##### curl Examples
 
-**Single page — VW with Klima (25 results):**
+**Single page — VW with Klima (up to 27 results):**
 ```sh
 curl -X POST http://localhost:8000/inserate-by-url \
   -H "Content-Type: application/json" \
@@ -300,7 +300,7 @@ curl -X POST http://localhost:8000/inserate-by-url \
   }'
 ```
 
-**3 pages — VW with Klima (up to 75 results):**
+**3 pages — VW with Klima (up to 81 results):**
 ```sh
 curl -X POST http://localhost:8000/inserate-by-url \
   -H "Content-Type: application/json" \
@@ -354,7 +354,7 @@ curl -s -X POST http://localhost:8000/inserate-by-url \
 ```
 Expected: `"unique_results": 0`, `"pages_requested": 1`.
 
-**Verify no false filtering: past cutoff → full 25 results:**
+**Verify no false filtering: past cutoff → a full page:**
 ```sh
 curl -s -X POST http://localhost:8000/inserate-by-url \
   -H "Content-Type: application/json" \
@@ -364,7 +364,7 @@ curl -s -X POST http://localhost:8000/inserate-by-url \
     "min_publish_date": "2000-01-01T00:00:00"
   }' | python -m json.tool
 ```
-Expected: `"unique_results": 25`.
+Expected: `"unique_results"` between 25 and 27.
 
 **Verify schema enforcement: plain date string → HTTP 422:**
 ```sh
@@ -403,7 +403,7 @@ curl -s -X POST http://localhost:8000/inserate-by-url \
       "distance_km": 12.5
     }
   ],
-  "unique_results": 75,
+  "unique_results": 80,
   "total_results": 120140,
   "time_taken": 12.358,
   "performance_metrics": {
@@ -548,7 +548,7 @@ Every process of the API reads and keeps its own list. A restart, or running sev
 {
   "success": true,
   "time_taken": 1.23,
-  "unique_results": 25,
+  "unique_results": 27,
   "total_results": 11089,
   "results": [
     {
@@ -598,7 +598,7 @@ If the `category_id` isn't in the [category list](#6-list-categories), both resp
       "distance_km": null
     }
   ],
-  "unique_results": 75,
+  "unique_results": 80,
   "total_results": 120140,
   "time_taken": 12.358,
   "performance_metrics": {
