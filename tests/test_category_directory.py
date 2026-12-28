@@ -182,3 +182,61 @@ async def test_next_request_reads_when_the_reading_one_is_cancelled():
     category_list = await asyncio.wait_for(second, timeout=1)
     assert category_list.categories == CATEGORIES
     assert calls == 2
+
+
+async def test_refresh_reads_despite_a_current_list():
+    read, clock = Reader(), Clock()
+    directory = CategoryDirectory(read, clock)
+    await directory.get()
+    clock.advance(seconds=1)
+
+    refreshed = await directory.refresh()
+
+    assert read.calls == 2
+    assert refreshed.read_at == START + timedelta(seconds=1)
+    assert await directory.get() is refreshed
+
+
+async def test_refresh_reads_despite_a_recent_failure():
+    read = Reader(failure="HTTP 403")
+    directory = CategoryDirectory(read, Clock())
+    with pytest.raises(CategoryListUnavailable):
+        await directory.get()
+    read.failure = None
+
+    assert (await directory.refresh()).categories == CATEGORIES
+    assert read.calls == 2
+
+
+async def test_failed_refresh_raises_but_keeps_the_old_list():
+    read = Reader()
+    directory = CategoryDirectory(read, Clock())
+    old_list = await directory.get()
+    read.failure = "HTTP 403"
+
+    for _ in range(2):
+        with pytest.raises(CategoryListUnavailable, match="HTTP 403"):
+            await directory.refresh()
+
+    assert read.calls == 3
+    assert await directory.get() is old_list
+
+
+async def test_simultaneous_refreshes_read_one_after_another():
+    calls = running = most_running = 0
+
+    async def read() -> list[Category]:
+        nonlocal calls, running, most_running
+        calls += 1
+        running += 1
+        most_running = max(most_running, running)
+        await asyncio.sleep(0)
+        running -= 1
+        return CATEGORIES
+
+    directory = CategoryDirectory(read, Clock())
+
+    await asyncio.gather(*(directory.refresh() for _ in range(3)))
+
+    assert calls == 3
+    assert most_running == 1

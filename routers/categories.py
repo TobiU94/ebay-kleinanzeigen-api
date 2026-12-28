@@ -3,7 +3,7 @@
 from dataclasses import asdict
 from typing import Any
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Query, Request
 
 from schemas import CategoriesResponse, ErrorResponse
 from utils.category_list import CategoryListUnavailable
@@ -21,7 +21,17 @@ router = APIRouter()
         },
     },
 )
-async def get_categories(request: Request) -> dict[str, Any]:
+async def get_categories(
+    request: Request,
+    refresh: bool = Query(
+        False,
+        description=(
+            "For testing: read the list from Kleinanzeigen now instead of using "
+            "the one kept for 24 hours. Fails with 503 if that isn't possible, "
+            "even if there is an older list."
+        ),
+    ),
+) -> dict[str, Any]:
     """
     List all Kleinanzeigen categories.
 
@@ -33,8 +43,9 @@ async def get_categories(request: Request) -> dict[str, Any]:
     if not request.app.state.browser_manager:
         raise HTTPException(status_code=503, detail="Service unavailable")
 
+    directory = request.app.state.category_directory
     try:
-        category_list = await request.app.state.category_directory.get()
+        category_list = await (directory.refresh() if refresh else directory.get())
     except CategoryListUnavailable as exc:
         raise HTTPException(
             status_code=503, detail=f"Category list unavailable: {exc}"

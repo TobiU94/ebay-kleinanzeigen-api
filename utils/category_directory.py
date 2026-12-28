@@ -55,6 +55,19 @@ class CategoryDirectory:
             raise CategoryListUnavailable(self._failure_reason)
         return self._last_list
 
+    async def refresh(self) -> CategoryList:
+        """Read the list now, however old the last list or failure is.
+
+        Raises CategoryListUnavailable if that fails, even if there is an older
+        list: returning it would hide that nothing was refreshed. get() still
+        returns the older list.
+        """
+        async with self._read_lock:
+            await self._try_to_read()
+            if self._last_list is None or self._last_failed_at is not None:
+                raise CategoryListUnavailable(self._failure_reason)
+            return self._last_list
+
     def _needs_read(self) -> bool:
         return not self._has_current_list() and not self._failed_recently()
 

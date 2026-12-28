@@ -114,6 +114,28 @@ def test_failed_read_is_not_repeated_by_the_next_request(client):
     assert len(reads) == 1
 
 
+def test_refresh_returns_a_new_list_or_the_reason_of_the_failure(client):
+    times = iter(READ_AT + timedelta(minutes=minute) for minute in range(100))
+    failures: list[str] = []
+
+    async def read() -> list[Category]:
+        if failures:
+            raise CategoryListUnavailable(failures[0])
+        return CATEGORIES
+
+    app.state.category_directory = CategoryDirectory(read, lambda: next(times))
+    first = client.get("/categories").json()
+
+    refreshed = client.get("/categories", params={"refresh": True}).json()
+    assert refreshed["read_at"] > first["read_at"]
+
+    failures.append("HTTP 403")
+    failed = client.get("/categories", params={"refresh": True})
+    assert failed.status_code == 503
+    assert failed.json() == {"detail": "Category list unavailable: HTTP 403"}
+    assert client.get("/categories").json() == refreshed
+
+
 def test_browser_not_running(client):
     app.state.browser_manager = None
 
@@ -124,11 +146,13 @@ def test_root_lists_the_endpoint(client):
     assert "/categories" in client.get("/").json()["endpoints"]
 
 
-def test_api_docs_show_the_error_and_no_parameters(client):
+def test_api_docs_show_the_error_and_only_the_refresh_parameter(client):
     operation = client.get("/openapi.json").json()["paths"]["/categories"]["get"]
 
-    # Without parameters the endpoint can't suggest or filter categories (FR-009).
-    assert "parameters" not in operation
+    # Without other parameters it can't suggest or filter categories (FR-009).
+    [parameter] = operation["parameters"]
+    assert parameter["name"] == "refresh"
+    assert parameter["required"] is False
     assert "503" in operation["responses"]
 
 
