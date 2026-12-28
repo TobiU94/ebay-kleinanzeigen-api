@@ -13,6 +13,8 @@ exactly like the real ones. Two checks per route:
 Run with:  pytest tests/test_response_schema.py -v
 """
 
+from datetime import UTC, datetime
+
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import BaseModel
@@ -25,15 +27,31 @@ import scrapers.inserate_by_url as by_url_scraper
 from main import app
 from schemas import (
     BatchResponse,
+    CategoriesResponse,
     ConvertUrlResponse,
     DetailedSearchResponse,
     ListingDetailResponse,
     RootResponse,
     SearchResponse,
 )
+from utils.category_directory import CategoryList
+from utils.category_list import Category
+
+
+class _CategoryDirectoryStub:
+    async def get(self) -> CategoryList:
+        return CategoryList(
+            read_at=datetime(2026, 12, 27, tzinfo=UTC),
+            categories=[
+                Category(161, "Elektronik", None, "Elektronik"),
+                Category(228, "PCs", 161, "Elektronik > PCs"),
+            ],
+        )
+
 
 client = TestClient(app)
 app.state.browser_manager = object()  # truthy stand-in; scrapers are stubbed
+app.state.category_directory = _CategoryDirectoryStub()
 
 # ── Payload fixtures shaped like the real scraper output ─────────────────────
 
@@ -202,6 +220,12 @@ def test_inserate_by_url(patched_scrapers):
     )
     assert resp.status_code == 200
     _assert_keys_within_model(resp.json(), SearchResponse)
+
+
+def test_categories():
+    resp = client.get("/categories")
+    assert resp.status_code == 200
+    _assert_keys_within_model(resp.json(), CategoriesResponse)
 
 
 def test_convert_url():

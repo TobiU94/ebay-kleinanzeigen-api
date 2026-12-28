@@ -6,6 +6,7 @@ a field a route emits. Routes set response_model_exclude_unset=True so optional
 keys that are absent at runtime stay absent instead of appearing as null.
 """
 
+from datetime import datetime
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -230,6 +231,32 @@ class DetailedSearchResponse(_Model):
     page: int | None = Field(None, description="First page number fetched (1-based)")
     pages_fetched: int | None = Field(
         None, description="Number of pages actually requested"
+    )
+
+
+# ── Categories ───────────────────────────────────────────────────────────────
+
+
+class CategoryItem(_Model):
+    id: int = Field(
+        description="Category ID; the value `category_id` accepts in a search"
+    )
+    name: str = Field(description="Name as shown on the website")
+    parent_id: int | None = Field(
+        description="ID of the parent category; null for a top-level category"
+    )
+    path: str = Field(
+        description="Names from the top level down, e.g. 'Elektronik > PCs'; unique, unlike the name"
+    )
+
+
+class CategoriesResponse(_Model):
+    success: bool
+    read_at: datetime = Field(
+        description="When the list was read from Kleinanzeigen (UTC); more than 24 hours ago only if it can't be read at the moment"
+    )
+    categories: list[CategoryItem] = Field(
+        description="All categories in the order of the website, each subcategory after its parent"
     )
 
 
