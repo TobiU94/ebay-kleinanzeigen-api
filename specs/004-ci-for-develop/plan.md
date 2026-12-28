@@ -75,7 +75,7 @@ Checked against constitution v1.2.0.
 specs/004-ci-for-develop/
 ├── spec.md
 ├── plan.md               # this file
-├── research.md           # findings and decisions R1–R10
+├── research.md           # findings and decisions R1–R11
 ├── quickstart.md         # how to prove that it works
 ├── contracts/
 │   └── checks.md         # check names, triggers and protection settings

@@ -77,7 +77,7 @@
 - [X] T012 [US2] In `.github/workflows/ci.yml`, give `production-image` its own cache scope, written only on pushes to `develop` and `main`; `publish` only reads it
 - [X] T013 [US2] In `.github/workflows/ci.yml`, change `test` to build the image with the action and run `uv run --frozen pytest -q` in it, with the repository mounted; remove the Python, uv and Chromium setup steps (FR-004)
 - [X] T014 [US2] In `.github/workflows/ci.yml`, change `lint` the same way to run `uv run --frozen pre-commit run --all-files --show-diff-on-failure`; remove the Python setup, the pre-commit cache and `pre-commit/action` (FR-004)
-- [ ] T015 [US2] Run lint as in T002, commit, push the branch and open the pull request into `develop`. Do quickstart scenario 1, and record the test numbers from GitHub and from the devcontainer for the same commit in `specs/004-ci-for-develop/research.md`; they must match (SC-003). Merge the latest `develop` into the branch before comparing, because GitHub tests the branch already merged with `develop`. If no run starts, look at the repository's Actions tab first (research R1)
+- [X] T015 [US2] Run lint as in T002, commit, push the branch and open the pull request into `develop`. Do quickstart scenario 1, and record the test numbers from GitHub and from the devcontainer for the same commit in `specs/004-ci-for-develop/research.md`; they must match (SC-003). Merge the latest `develop` into the branch before comparing, because GitHub tests the branch already merged with `develop`. If no run starts, look at the repository's Actions tab first (research R1)
 
 **Checkpoint**: The feature's own pull request shows four passed checks.
 
@@ -85,11 +85,11 @@
 
 Each task uses its own throwaway branch from `feature/004-ci-for-develop` and a pull request into `develop`. Note the result in the feature's pull request, then close the throwaway one without merging and delete its branch.
 
-- [ ] T016 [P] [US1] Quickstart scenario 2: make a test in `tests/test_search_url.py` fail; `test` fails and names it
-- [ ] T017 [P] [US1] Quickstart scenario 3: add an unused import to `main.py`; `lint` fails, and `test` still reports its own result
-- [ ] T018 [P] [US2] Quickstart scenario 4: add a failing `RUN` line to `.devcontainer/Dockerfile`; `devcontainer`, `test` and `lint` fail
-- [ ] T019 [P] [US1] Quickstart scenario 5: add a failing `RUN` line to the root `Dockerfile`; only `production-image` fails
-- [ ] T020 [US1] Add the duration of the first run without a cache to `specs/004-ci-for-develop/research.md`, R4. If it's over 10 minutes, find the slowest step and agree on a fix with the owner before merging (SC-004)
+- [X] T016 [P] [US1] Quickstart scenario 2: make a test in `tests/test_search_url.py` fail; `test` fails and names it
+- [X] T017 [P] [US1] Quickstart scenario 3: add an unused import to `main.py`; `lint` fails, and `test` still reports its own result
+- [X] T018 [P] [US2] Quickstart scenario 4: add a failing `RUN` line to `.devcontainer/Dockerfile`; `devcontainer`, `test` and `lint` fail
+- [X] T019 [P] [US1] Quickstart scenario 5: add a failing `RUN` line to the root `Dockerfile`; only `production-image` fails
+- [X] T020 [US1] Add the duration of the first run without a cache to `specs/004-ci-for-develop/research.md`, R4. If it's over 10 minutes, find the slowest step and agree on a fix with the owner before merging (SC-004)
 
 **Checkpoint**: All four kinds of failure are reported (SC-002).
 

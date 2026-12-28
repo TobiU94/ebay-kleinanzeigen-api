@@ -36,6 +36,8 @@ Repository state read from the GitHub API on 2026-12-27.
 
 **Rationale**: A pull request can read the caches of its target branch and of the default branch, but not those of other pull requests. Writing a cache per pull request would use up the 10 GB limit without helping others.
 
+**Measured on GitHub** (2026-12-28): Without any cache, the first run took 2 minutes and 13 seconds from start to finish, well within the target. `lint` was the slowest check at 2:06, because it also downloads its tools. The devcontainer build took 67 to 92 seconds, the production image 28 seconds. The time with a cache can only be measured after the first run on `develop`.
+
 ## R5. How is publishing kept safe?
 
 **Decision**: A separate `publish` job that needs all four checks and runs only for `main` and `v*.*.*` tags. Only this job may write packages and log in to the registry. `production-image` builds without publishing.
@@ -73,6 +75,23 @@ Repository state read from the GitHub API on 2026-12-27.
 **Decision**: Add the `check-json` hook from the pre-commit collection already in use. It finds syntax errors, but not wrong settings.
 
 **Alternatives considered**: Starting the container with the official devcontainer tool finds more, but adds a dependency and time for a short file that rarely changes. The file can no longer contain comments; it has none today.
+
+## R11. Do the checks work?
+
+Checked on GitHub on 2026-12-28 with the scenarios from [quickstart.md](quickstart.md).
+
+| Scenario | Pull request | `lint` | `test` | `devcontainer` | `production-image` |
+|---|---|---|---|---|---|
+| 1. No mistake | #14 | passed | passed | passed | passed |
+| 2. Failing test | #16 | passed | **failed** | passed | passed |
+| 3. Unused import | #17 | **failed** | passed | passed | passed |
+| 4. Broken devcontainer | #18 | **failed** | **failed** | **failed** | passed |
+| 5. Broken production image | #15 | passed | passed | passed | **failed** |
+
+- `publish` was skipped in every run.
+- Each log names the cause: the failing test, the import line, or the build step.
+- **Same result as locally (SC-003)**: for commit `06b6f0f`, GitHub and the devcontainer both report 88 passed, 0 skipped and 50 deselected tests.
+- The four pull requests with a mistake were closed without merging, and their branches deleted.
 
 ## Sources
 
