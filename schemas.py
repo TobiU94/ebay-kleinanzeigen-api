@@ -280,5 +280,5 @@ class ConvertUrlResponse(_Model):
         description="Parameters accepted by GET /inserate"
     )
     unmapped: UnmappedParams = Field(
-        description="URL filters that GET /inserate cannot express yet"
+        description="URL filters that are not converted, including category_id"
     )

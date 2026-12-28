@@ -2,12 +2,17 @@
 Ultra-optimized router for maximum performance scraping.
 """
 
+import logging
 from datetime import datetime
+from typing import Any
 
 from fastapi import APIRouter, HTTPException, Query, Request
 
+from routers.search_parameters import CategoryId
 from schemas import ErrorResponse, SearchResponse
 from scrapers.inserate_ultra_optimized import ultra_optimized_scrape_inserate
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
@@ -36,12 +41,13 @@ async def get_inserate_ultra_optimized(
         None,
         description="Stop fetching once listings published before this datetime (inclusive, format: YYYY-MM-DDTHH:MM:SS)",
     ),
-):
+    category_id: CategoryId = None,
+) -> dict[str, Any]:
     """
     Fetch listings based on search criteria.
 
     Retrieves listings from Kleinanzeigen with support for various filters
-    including location, price range, and search terms. Results are returned
+    including category, location, price range, and search terms. Results are returned
     with performance metrics and success indicators.
     """
     browser_manager = request.app.state.browser_manager
@@ -60,6 +66,7 @@ async def get_inserate_ultra_optimized(
             page=page,
             page_count=page_count,
             min_publish_date=min_publish_date,
+            category_id=category_id,
         )
 
         # Clean up response - remove excessive metrics for production
@@ -85,4 +92,5 @@ async def get_inserate_ultra_optimized(
     except HTTPException:
         raise
     except Exception:
+        logger.exception("GET /inserate failed")
         raise HTTPException(status_code=500, detail="Internal server error")
