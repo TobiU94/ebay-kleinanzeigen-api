@@ -47,7 +47,7 @@ Checked against constitution v1.2.0.
 
 **Post-design re-check**: pass, with the deviation below.
 
-**Merge condition**: The constitution requires tests, lint and the devcontainer build to pass in CI before a merge, but CI doesn't run for pull requests to `develop` yet. Feature 004 (`feature/004-ci-for-develop`) adds that and must be merged first. Implementation doesn't have to wait for it.
+**Merge condition**: Tests, lint and the builds of the devcontainer and the production image must pass in CI before the merge. This feature had to wait for feature 004 to add those checks; it has been in `develop` since 2026-12-28, and GitHub now enforces them.
 
 ## Project Structure
 

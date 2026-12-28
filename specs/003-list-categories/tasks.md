@@ -189,6 +189,6 @@ Setup (T001) ─► Read overview (T002–T008) ─► US1 (T009–T015) ─┬�
 2. **Safeguard**: Phase 4 protects the paths.
 3. **Reliable**: Phase 5 makes the list safe for unattended use.
 4. **Complete**: Phase 6 adds the warning to both searches.
-5. **Ship**: Phase 7 checks the live site and updates the documentation. Then open a pull request to `develop`. Merge it only after feature 004 is in `develop` and its checks pass on this pull request (plan, "Merge condition").
+5. **Ship**: Phase 7 checks the live site and updates the documentation. Then open a pull request to `develop`. Merge it once the four automatic checks have passed (plan, "Merge condition").
 
 Commit after each phase at the latest, with a test no later than the code it covers (constitution I). Suggested types: `feat:` for Phases 2, 3, 5 and 6, `test:` for Phase 4 and T031, `docs:` for T033 to T035.
