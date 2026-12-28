@@ -42,6 +42,10 @@ The rules for all work are in [`.specify/memory/constitution.md`](.specify/memor
 - `utils/search_url.py` builds the Kleinanzeigen URL for both structured searches; a new filter goes
   there. Parameters both search endpoints share are declared once in `routers/search_parameters.py`
   (so far `category_id`).
+- `GET /categories` is `routers/categories.py`. `scrapers/category_overview.py` reads the overview
+  page, `utils/category_list.py` builds the list and rejects an incomplete one, and
+  `utils/category_directory.py` keeps it for 24 hours (one instance in `app.state`, created in
+  `main.py`). `routers/category_check.py` has the warning about unknown IDs for both searches.
 - `tests/conftest.py` has the stubs for running the scraper offline and recording requested URLs.
 - `utils/parse_kleinanzeigen_url.py` backs `POST /convert-url`.
 

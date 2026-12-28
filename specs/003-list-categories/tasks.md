@@ -153,8 +153,8 @@ Phase 2 already builds the paths, so this test should pass at once. If it fails,
 - [ ] T031 [P] Create `tests/test_categories_live.py`, marked `integration`, for quickstart checks 1, 2, 5, 6 and 7, spaced out like `tests/test_category_live.py`. Don't rely on a freshly started API: check that `read_at` is less than 24 hours old, not that it matches the first request
 - [ ] T032 Start the API and run `uv run pytest -q -m integration tests/test_categories_live.py tests/test_category_live.py`; all must pass
 - [ ] T033 Restart the API, go through the table in `specs/003-list-categories/quickstart.md` by hand and record date, requests and counts in `specs/003-list-categories/research.md` (SC-001, SC-002, constitution VII)
-- [ ] T034 [P] Update `README.md`: `GET /categories` with an example response; "Finding a category ID" now goes from the list to a search in two requests (SC-003) and recommends using only IDs from the list; the warning, also in the response section; listings that carry a different ID (research R7); one list per process (research R3); a changelog entry in a new unreleased section above v0.2.0, without a version bump (FR-012). Move the steps for reading an ID from a URL to the `POST /convert-url` section and point its link there
-- [ ] T035 [P] Update the code map in `CLAUDE.md`: where categories are read, kept and checked
+- [X] T034 [P] Update `README.md`: `GET /categories` with an example response; "Finding a category ID" now goes from the list to a search in two requests (SC-003) and recommends using only IDs from the list; the warning, also in the response section; listings that carry a different ID (research R7); one list per process (research R3); a changelog entry in a new unreleased section above v0.2.0, without a version bump (FR-012). Move the steps for reading an ID from a URL to the `POST /convert-url` section and point its link there
+- [X] T035 [P] Update the code map in `CLAUDE.md`: where categories are read, kept and checked
 - [ ] T036 Run `uv run pytest -q` and `uv run pre-commit run --all-files` as in T001; both must pass. The clone only holds committed changes, so commit first
 
 ---
