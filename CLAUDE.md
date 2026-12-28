@@ -69,5 +69,9 @@ Tooling, CI and documentation changes don't need a spec.
 
 Bugs go through `/speckit-bug-assess` → `/speckit-bug-fix` → `/speckit-bug-test` on a
 `feature/fix-<slug>` branch; the reports live in `.specify/bugs/<slug>/`. Write the test that
-reproduces the bug before changing the code, although `/speckit-bug-fix` doesn't demand it. The
-commands come from Spec Kit's `bug` extension (vendored; don't edit them).
+reproduces the bug before changing the code, although `/speckit-bug-fix` doesn't demand it.
+
+To decide whether an idea is worth a spec, there is `/speckit-assess-intake` → `-research` →
+`-define` → `-shape` → `-decide` (optional; reports in `.specify/assessments/<slug>/`). It is not
+for bugs. Both command sets come from Spec Kit's `bug` and `assess` extensions (vendored; don't edit
+them).
