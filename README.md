@@ -626,7 +626,7 @@ Distributed under the MIT License. See `LICENSE` for more information.
 
 ## Changelog
 
-### December 2026 — Category filter for the search endpoints
+### v0.2.0 (December 2026) — Category filter for the search endpoints
 
 #### New request parameter (non-breaking)
 

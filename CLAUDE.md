@@ -24,7 +24,7 @@ The rules for all work are in [`.specify/memory/constitution.md`](.specify/memor
   the repository mounted.
 - Offline tests (what CI runs): `uv run pytest -q`. Live tests carry the `integration` marker and
   need a running API: `uv run pytest -q -m integration`.
-- Lint and format: `uv run pre-commit run --all-files` (Ruff plus whitespace/YAML/TOML checks;
+- Lint and format: `uv run pre-commit run --all-files` (Ruff plus whitespace/YAML/TOML/JSON checks;
   Spec Kit files are excluded). On a Windows bind mount every file looks executable, so Ruff
   reports EXE002 for all of them; run pre-commit on a clone inside the container
   (`git clone /workspaces/<repo> /tmp/c`) to see what CI sees.
