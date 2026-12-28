@@ -5,6 +5,7 @@ Run with:
   pytest tests/test_category_directory.py -v
 """
 
+import asyncio
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -43,6 +44,7 @@ class Reader:
 
     async def __call__(self) -> list[Category]:
         self.calls += 1
+        await asyncio.sleep(0)  # let simultaneous requests run, as a real read does
         if self.failure:
             raise CategoryListUnavailable(self.failure)
         return CATEGORIES
@@ -138,3 +140,45 @@ async def test_each_failed_read_is_logged_once_with_its_reason(caplog):
     [record] = [r for r in caplog.records if r.name == directory_module.__name__]
     assert record.levelname == "WARNING"
     assert "HTTP 403" in record.getMessage()
+
+
+@pytest.mark.parametrize("failure", [None, "HTTP 403"])
+async def test_simultaneous_requests_share_one_read(failure):
+    read = Reader(failure)
+    directory = CategoryDirectory(read, Clock())
+
+    results = await asyncio.gather(
+        *(directory.get() for _ in range(10)), return_exceptions=True
+    )
+
+    assert read.calls == 1
+    if failure:
+        assert [str(result) for result in results] == [failure] * 10
+    else:
+        assert [result.categories for result in results] == [CATEGORIES] * 10
+
+
+async def test_next_request_reads_when_the_reading_one_is_cancelled():
+    calls = 0
+    reading = asyncio.Event()
+
+    async def read() -> list[Category]:
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            reading.set()
+            await asyncio.Event().wait()
+        return CATEGORIES
+
+    directory = CategoryDirectory(read, Clock())
+    first = asyncio.create_task(directory.get())
+    await reading.wait()
+    second = asyncio.create_task(directory.get())
+    await asyncio.sleep(0)
+    assert calls == 1
+
+    first.cancel()
+
+    category_list = await asyncio.wait_for(second, timeout=1)
+    assert category_list.categories == CATEGORIES
+    assert calls == 2

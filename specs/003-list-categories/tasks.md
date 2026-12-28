@@ -111,13 +111,13 @@ Phase 2 already builds the paths, so this test should pass at once. If it fails,
 ### Tests for User Story 3 (write first, must fail)
 
 - [X] T017 [US3] Add tests in `tests/test_category_directory.py` for the failure rows of the table in data-model.md, "Category directory": an old list comes back with its original `read_at` when reading fails; within 5 minutes of a failure there is no new read, with an old list and without one, and without one the error repeats the reason; at 5 minutes it reads again; a success clears the failure (FR-007, FR-008, SC-004). Each failed read is logged once with its reason. Fails: every request reads again, and an old list isn't used
-- [ ] T018 [US3] Add tests in `tests/test_category_directory.py`: ten simultaneous `get()` calls cause one read, when it succeeds and when it fails; if the call that is reading gets cancelled, the next one reads and succeeds, without waiting 5 minutes (research R4). Fails: ten reads
+- [X] T018 [US3] Add tests in `tests/test_category_directory.py`: ten simultaneous `get()` calls cause one read, when it succeeds and when it fails; if the call that is reading gets cancelled, the next one reads and succeeds, without waiting 5 minutes (research R4). Fails: ten reads
 - [X] T019 [P] [US3] Add tests in `tests/test_categories_endpoint.py` with a real `CategoryDirectory` and a stub reader: `200` with the original `read_at` when a later read fails, and `503` with the same reason twice in a row, with one read (FR-008). Fails: `503` in the first case, two reads in the second
 
 ### Implementation for User Story 3
 
 - [X] T020 [US3] Remember the last failure in `utils/category_directory.py`, fall back to the old list, wait 5 minutes (named constant) before the next attempt, and log each failed read. Catch only `CategoryListUnavailable`. T017 and T019 pass
-- [ ] T021 [US3] Let simultaneous requests share one read in `utils/category_directory.py` with a lock, and check again after getting it (research R4). T018 passes
+- [X] T021 [US3] Let simultaneous requests share one read in `utils/category_directory.py` with a lock, and check again after getting it (research R4). T018 passes
 
 **Checkpoint**: `GET /categories` is complete.
 
