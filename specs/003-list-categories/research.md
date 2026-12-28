@@ -63,6 +63,8 @@ The warnings the scraper collects during `GET /inserate-detailed` (slow or faile
 
 **Alternatives considered**: 502 (the source failed). Also correct, but a second code for "try again later" gives clients nothing.
 
+**Addition (2026-12-28)**: `refresh=true` always reads and answers 503 if that fails (FR-013). It is meant for debugging, so it must not return an old list as if it were new. A minimum time between refreshes was rejected by the owner for the same reason. The risk that a client refreshes with every request is accepted; the README advises against it.
+
 ## R7. Which categories return listings with a different ID?
 
 **Decision**: No handling; documentation only (spec, Clarifications).

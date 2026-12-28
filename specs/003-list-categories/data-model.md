@@ -40,4 +40,6 @@ Keeps the last list and the last failure, and decides when to read. Limits: a li
 
 A successful read clears the last failure. A rejected list counts as a failed read. Simultaneous requests share one read (research R4).
 
+A **refresh** (`GET /categories?refresh=true`, FR-013) ignores this table: it always reads. On success, the new list replaces the old one. On failure, it is "unavailable" with the reason even if there is an old list, which stays for all other requests. Reads never overlap, so simultaneous refreshes run one after another.
+
 What "unavailable" means depends on the caller: `GET /categories` answers 503, a search returns its results without a category warning.

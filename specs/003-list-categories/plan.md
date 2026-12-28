@@ -127,6 +127,12 @@ Each step ends in a tested state. After step 3, the bot can already use the list
 
 **Done when**: offline tests pass for the 200 and both 503 cases, and `/` lists the endpoint (FR-001, FR-006, FR-008).
 
+### Step 3b: Refresh on request (added 2026-12-28)
+
+- `CategoryDirectory` gets a `refresh()` that always reads, under the same lock. `GET /categories` calls it for `refresh=true`.
+
+**Done when**: offline tests show that a refresh reads despite a current list and despite a recent failure, and that a failed one gives 503 but keeps the old list (FR-013).
+
 ### Step 4: Warn about unknown IDs
 
 - One shared check returns the message or nothing. Both searches run it at the same time as the search ([contract](contracts/search-warning.md)).
@@ -156,7 +162,7 @@ Each step ends in a tested state. After step 3, the bot can already use the list
 |---|---|
 | Kleinanzeigen changes the overview page. | The completeness check rejects a broken list, the old one stays in use, and the log names the reason. The live test shows it. |
 | Categories disappear from the page without a trace. | Accepted (spec, Assumptions). |
-| Kleinanzeigen blocks the API. | One read a day, and 5 minutes between failed attempts. |
+| Kleinanzeigen blocks the API. | One read a day, and 5 minutes between failed attempts. `refresh=true` has no limit (owner's decision); the README says to use it for debugging only. |
 | The first category search of the day waits for the list. | Both run at the same time; a read takes under a second and is cut off after 10. |
 | The browser pool locks up when all 20 contexts are in use. This bug exists today (`OptimizedPlaywrightManager.get_context` waits for a free context while holding the lock that returning one needs). | The time limit of a read covers waiting for a context. Giving the context back can block on the same lock, so it has its own time limit; otherwise the directory's lock would stay held and even an old list couldn't be returned. The bug affects every endpoint that uses the browser and needs its own fix. |
 

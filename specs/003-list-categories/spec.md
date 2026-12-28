@@ -19,6 +19,10 @@
 - Q: How should the API recognise that it read only part of the category list? → A: By checking the page's structure: every entry has an ID and a name, no ID or path occurs twice, and every top-level category has subcategories. Otherwise the whole list is rejected.
 - Q: Does the limit of one read in 24 hours also hold across restarts and several processes? → A: No, it applies per running process. The list isn't saved to disk.
 
+### Session 2026-12-28
+
+- Q: How can someone get a fresh list within the 24 hours, for example while debugging, without restarting the API? → A: With an optional refresh on the category request. It always reads the overview, with no minimum time between reads, also right after a failed one. If that read fails, the answer is an error with the reason, because the old list would hide that nothing was refreshed.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Get all categories in one request (Priority: P1)
@@ -66,6 +70,8 @@ The bot runs unattended. It expects the list to be current, and to be available 
 2. **Given** an older list and an overview that can't be read, **When** a client requests the categories, **Then** it gets the older list, including the time it was read.
 3. **Given** no earlier list and an overview that can't be read, **When** a client requests the categories, **Then** it gets an error that names the reason, not an empty or partial list.
 4. **Given** a failed attempt to read the overview less than 5 minutes ago, **When** a client requests the categories or searches with a category ID, **Then** the API answers from the older list, or as if the overview can't be read if there is none, without a new request to Kleinanzeigen.
+5. **Given** a list read less than 24 hours ago, **When** a client requests the categories with a refresh, **Then** the API reads the overview again and returns the new list with the new time.
+6. **Given** an earlier list and an overview that can't be read, **When** a client requests a refresh, **Then** it gets an error that names the reason. Requests without a refresh still get the earlier list.
 
 ---
 
@@ -107,12 +113,13 @@ The bot searches with an ID that doesn't exist, because it made it up or uses an
 - **FR-004**: Every ID and every path MUST occur only once in the list.
 - **FR-005**: The categories MUST be returned in the order of the website, with each subcategory after its parent.
 - **FR-006**: The response MUST say when the list was read from Kleinanzeigen.
-- **FR-007**: The list MUST be at most 24 hours old, as long as Kleinanzeigen's overview can be read. Requests within that time MUST NOT cause further requests to Kleinanzeigen. After a failed attempt, the API MUST NOT try again for 5 minutes; the first request after that which needs the list triggers the next attempt.
+- **FR-007**: The list MUST be at most 24 hours old, as long as Kleinanzeigen's overview can be read. Requests within that time MUST NOT cause further requests to Kleinanzeigen. After a failed attempt, the API MUST NOT try again for 5 minutes; the first request after that which needs the list triggers the next attempt. The exception is FR-013.
 - **FR-008**: If the overview can't be read, the API MUST return the last list it has read; if there is none, it MUST answer with an error that names the reason. It MUST NOT return an empty or partial list as if it were complete. A list counts as partial, and MUST be rejected as a whole, if an entry has no ID or no name, if an ID or a path occurs twice, or if a top-level category has no subcategories.
 - **FR-009**: The API MUST NOT suggest or choose a category. Choosing one is up to the client.
 - **FR-010**: A search with a category ID that isn't in the list MUST return the same listings as without this feature, plus a warning that names the ID and says that the category filter probably didn't apply. This holds for the basic and the detailed search.
 - **FR-011**: A search with a category ID MUST read the category list if there is none yet or it is older than 24 hours, at the same time as the search itself. If the overview can't be read, the ID is checked against the last list. If there is none, the search MUST still work, without a warning about the category. A search without a category ID MUST NOT read the list.
 - **FR-012**: The API documentation MUST describe the request and show how to get from the list to a category search. It MUST recommend that clients only use IDs from the list, and describe the warning. It MUST also say that listings may carry a different category ID than the one searched for, because the website lists some categories twice.
+- **FR-013**: The category request MUST offer an optional refresh. With it, the API MUST read the overview for this request, regardless of the age of the list and of earlier failures. If that fails, it MUST answer with an error that names the reason, and MUST keep the last list for requests without a refresh. A new list replaces the old one for all requests. Searches have no refresh.
 
 ### Key Entities
 
@@ -126,7 +133,7 @@ The bot searches with an ID that doesn't exist, because it made it up or uses an
 - **SC-001**: The list contains 100% of the categories on Kleinanzeigen's overview at the time it was read, and no others.
 - **SC-002**: For a sample of at least 10 categories without subcategories, from different top-level categories, a search with the listed ID returns only listings from that category. The sample includes at least one second entry, whose listings carry the ID of the other entry.
 - **SC-003**: A client can get from a category name to a working category search with two requests to the API and no other source.
-- **SC-004**: No matter how many clients ask, the API reads the overview from Kleinanzeigen at most once in 24 hours while that succeeds. While it fails, the API tries at most once every 5 minutes. Both limits apply per running process of the API; a restart starts over.
+- **SC-004**: No matter how many clients ask, the API reads the overview from Kleinanzeigen at most once in 24 hours while that succeeds. While it fails, the API tries at most once every 5 minutes. Both limits apply per running process of the API; a restart starts over. Reads that a client requests with a refresh (FR-013) come on top.
 - **SC-005**: Existing searches return the same listings as before.
 - **SC-006**: 100% of searches with an ID that isn't in the list carry the warning, whether or not a client has requested the categories before, and no search with a listed ID or without a category does. The only exception is a search while the overview can't be read and there is no earlier list.
 

@@ -2,7 +2,9 @@
 
 **Feature**: [../spec.md](../spec.md) | **Data model**: [../data-model.md](../data-model.md)
 
-No parameters.
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `refresh` | boolean | `false` | `true` reads the list from Kleinanzeigen for this request, however old the last list or failure is. There is no limit on how often. |
 
 ## `200`
 
@@ -25,7 +27,7 @@ No parameters.
 
 ## `503`
 
-There is no list, and the overview can't be read (or couldn't less than 5 minutes ago). `detail` names the reason, which the endpoint puts after "Category list unavailable: ":
+There is no list, and the overview can't be read (or couldn't less than 5 minutes ago). With `refresh=true`, also when there is an older list but this read failed; requests without `refresh` still get that list. `detail` names the reason, which the endpoint puts after "Category list unavailable: ":
 
 ```json
 {"detail": "Category list unavailable: Kleinanzeigen answered with HTTP 403"}

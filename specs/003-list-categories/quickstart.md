@@ -30,5 +30,6 @@ uv run uvicorn main:app --port 8000
 | 6 | `GET /inserate?category_id=288` | No category warning; listing URLs contain `-236-` | SC-002, second entries |
 | 7 | Requests 1 and 5 against `GET /inserate-detailed` | Same warnings | FR-010 |
 | 8 | Search with 10 subcategory IDs from different top-level categories | Listings carry the ID searched for, except for second entries | SC-002 |
+| 9 | `GET /categories?refresh=true` twice | `200`, and `read_at` is newer each time; then `GET /categories` returns the last one | FR-013 |
 
-Checks 1, 2, 5, 6 and 7 are automated and marked `integration`: `uv run pytest -q -m integration` against the running API. Record the results of the full table in [research.md](research.md).
+Checks 1, 2, 5, 6, 7 and 9 are automated and marked `integration`: `uv run pytest -q -m integration` against the running API. Record the results of the full table in [research.md](research.md).
