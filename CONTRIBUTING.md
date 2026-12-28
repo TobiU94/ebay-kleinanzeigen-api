@@ -99,6 +99,37 @@ Spec Kit feature. Tooling, CI and documentation changes don't need one.
 The commands are Claude Code skills in [`.claude/skills/`](.claude/skills/). Each plan must pass
 the Constitution Check before work starts.
 
+### Deciding whether an idea is worth building
+
+This step is optional and comes before `/speckit-specify`. Use it when it isn't clear yet whether an
+idea is worth a feature. The commands come from Spec Kit's `assess` extension and write their reports
+to `.specify/assessments/<slug>/`; they don't change any code.
+
+| Step | Command | Produces |
+|---|---|---|
+| Write the idea down | `/speckit-assess-intake <idea> slug=<slug>` | `intake.md` |
+| Collect evidence for and against it | `/speckit-assess-research slug=<slug>` | `research.md` |
+| Define the problem and the goals | `/speckit-assess-define slug=<slug>` | `problem.md` |
+| Compare possible solutions | `/speckit-assess-shape slug=<slug>` | `concept.md` |
+| Decide: go, needs clarification or kill | `/speckit-assess-decide slug=<slug>` | `decision.md` |
+
+After a "go", continue with `/speckit-specify`. For a bug, use the commands below instead.
+
+### Fixing a bug
+
+If the API doesn't do what its spec or documentation says, use the bug commands instead. They come
+from Spec Kit's `bug` extension. Work on a `feature/fix-<slug>` branch from `develop`.
+
+| Step | Command | Produces |
+|---|---|---|
+| Find the cause and propose a fix | `/speckit-bug-assess <description> slug=<slug>` | `.specify/bugs/<slug>/assessment.md` |
+| Fix it | `/speckit-bug-fix slug=<slug>` | code, tests and `fix.md` |
+| Check the fix | `/speckit-bug-test slug=<slug>` | `test.md` |
+
+`/speckit-bug-fix` doesn't say when to write the test. Here, the test that reproduces the bug comes
+first and must fail before the code changes (constitution I). If the fix would change what the API is
+meant to do, it's a feature and needs a spec.
+
 ## 4. Write the test first
 
 - Write a test that fails, make it pass with the smallest change, then clean up.
