@@ -10,6 +10,7 @@ from typing import Any
 
 from fastapi import APIRouter, HTTPException, Query, Request
 
+from routers.category_check import unknown_category_warning
 from routers.search_parameters import CategoryId
 from schemas import DetailedSearchResponse, ErrorResponse
 from scrapers.inserat import get_inserate_details_optimized
@@ -59,6 +60,9 @@ async def get_inserate_with_details(
     if not browser_manager:
         raise HTTPException(status_code=503, detail="Service unavailable")
 
+    category_check = asyncio.create_task(
+        unknown_category_warning(request.app.state.category_directory, category_id)
+    )
     try:
         start_time = time.time()
 
@@ -80,6 +84,7 @@ async def get_inserate_with_details(
 
         listings = listings_result.get("results", [])
         if not listings:
+            category_warning = await category_check
             response = {
                 "success": True,
                 "data": [],
@@ -94,9 +99,12 @@ async def get_inserate_with_details(
             for key in ("total_results", "total_pages", "page", "pages_fetched"):
                 if key in listings_result:
                     response[key] = listings_result[key]
+            if category_warning:
+                response["warnings"] = [category_warning]
             return response
 
         # Phase 2: Fetch details concurrently with controlled concurrency
+        detail_start_time = time.time()
         detail_request_id = f"req-{uuid.uuid4().hex[:8]}"
         total_listings = len(listings)
 
@@ -149,6 +157,7 @@ async def get_inserate_with_details(
         ]
 
         detail_results = await asyncio.gather(*detail_tasks, return_exceptions=True)
+        detail_phase_time = time.time() - detail_start_time
 
         # Process results
         combined_data = []
@@ -159,6 +168,7 @@ async def get_inserate_with_details(
                 combined_data.append(result)
                 successful_details += 1
 
+        category_warning = await category_check
         total_time = time.time() - start_time
 
         # Clean response with minimal metrics
@@ -174,15 +184,15 @@ async def get_inserate_with_details(
                 if listings
                 else 100,
                 "listing_phase_time": listings_result.get("time_taken", 0),
-                "detail_phase_time": round(
-                    total_time - listings_result.get("time_taken", 0), 3
-                ),
+                "detail_phase_time": round(detail_phase_time, 3),
             },
         }
 
         for key in ("total_results", "total_pages", "page", "pages_fetched"):
             if key in listings_result:
                 response[key] = listings_result[key]
+        if category_warning:
+            response["warnings"] = [category_warning]
 
         return response
 
@@ -191,3 +201,6 @@ async def get_inserate_with_details(
     except Exception:
         logger.exception("GET /inserate-detailed failed")
         raise HTTPException(status_code=500, detail="Internal server error")
+    finally:
+        # Has no effect unless the request failed before the check was done.
+        category_check.cancel()

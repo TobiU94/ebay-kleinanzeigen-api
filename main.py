@@ -1,9 +1,12 @@
 import sys
 from contextlib import asynccontextmanager
+from datetime import UTC, datetime
+from functools import partial
 
 from fastapi import FastAPI
 
 from routers import (
+    categories,
     convert_url,
     inserat,
     inserate_batch,
@@ -12,8 +15,10 @@ from routers import (
     inserate_ultra,
 )
 from schemas import RootResponse
+from scrapers.category_overview import read_category_overview
 from utils.asyncio_optimizations import EventLoopOptimizer
 from utils.browser import OptimizedPlaywrightManager
+from utils.category_directory import CategoryDirectory
 
 # Single source of truth for the public API routers: used both to register
 # routes and to advertise them in the root response.
@@ -24,6 +29,7 @@ _ROUTER_MODULES = (
     inserate_batch,
     convert_url,
     inserate_by_url,
+    categories,
 )
 
 # Global browser manager instance for sharing across all endpoints
@@ -58,6 +64,10 @@ async def lifespan(app: FastAPI):
     # Store browser manager in app state for access by routers
     app.state.browser_manager = browser_manager
     app.state.uvloop_enabled = uvloop_enabled
+    app.state.category_directory = CategoryDirectory(
+        read=partial(read_category_overview, browser_manager),
+        now=partial(datetime.now, UTC),
+    )
 
     yield
 
