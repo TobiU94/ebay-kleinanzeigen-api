@@ -5,7 +5,7 @@ Run with:
   pytest tests/test_categories_endpoint.py -v
 """
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -78,6 +78,40 @@ def test_unavailable_list_is_an_error_with_the_reason(client):
 
     assert response.status_code == 503
     assert response.json() == {"detail": f"Category list unavailable: {reason}"}
+
+
+def test_old_list_is_returned_with_its_date_when_a_later_read_fails(client):
+    times = iter([READ_AT] + [READ_AT + timedelta(hours=25)] * 10)
+    answers = iter([CATEGORIES])
+
+    async def read() -> list[Category]:
+        for categories in answers:
+            return categories
+        raise CategoryListUnavailable("HTTP 403")
+
+    app.state.category_directory = CategoryDirectory(read, lambda: next(times))
+    client.get("/categories")
+
+    response = client.get("/categories")
+
+    assert response.status_code == 200
+    assert response.json()["read_at"] == "2026-12-27T20:30:00Z"
+
+
+def test_failed_read_is_not_repeated_by_the_next_request(client):
+    reads = []
+
+    async def read() -> list[Category]:
+        reads.append(1)
+        raise CategoryListUnavailable("HTTP 403")
+
+    app.state.category_directory = CategoryDirectory(read, lambda: READ_AT)
+
+    responses = [client.get("/categories") for _ in range(2)]
+
+    assert [r.status_code for r in responses] == [503, 503]
+    assert responses[0].json() == responses[1].json()
+    assert len(reads) == 1
 
 
 def test_browser_not_running(client):

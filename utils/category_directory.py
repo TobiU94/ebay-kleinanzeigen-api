@@ -1,12 +1,16 @@
 """Keeps the category list in memory and decides when to read it again."""
 
+import logging
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-from utils.category_list import Category
+from utils.category_list import Category, CategoryListUnavailable
+
+logger = logging.getLogger(__name__)
 
 LIST_LIFETIME = timedelta(hours=24)
+RETRY_DELAY = timedelta(minutes=5)
 
 
 @dataclass(frozen=True)
@@ -31,13 +35,40 @@ class CategoryDirectory:
         self._read = read
         self._now = now
         self._last_list: CategoryList | None = None
+        self._last_failed_at: datetime | None = None
+        self._failure_reason = ""
 
     async def get(self) -> CategoryList:
-        """Return the current list; read it if there is none or it is too old."""
-        if self._last_list is None or self._is_outdated(self._last_list):
-            categories = await self._read()
-            self._last_list = CategoryList(read_at=self._now(), categories=categories)
+        """Return the current list; read it if there is none or it is too old.
+
+        If it can't be read, return the last list. Raises
+        CategoryListUnavailable if there is none.
+        """
+        if not self._has_current_list() and not self._failed_recently():
+            await self._try_to_read()
+        if self._last_list is None:
+            raise CategoryListUnavailable(self._failure_reason)
         return self._last_list
 
-    def _is_outdated(self, category_list: CategoryList) -> bool:
-        return self._now() - category_list.read_at >= LIST_LIFETIME
+    def _has_current_list(self) -> bool:
+        return (
+            self._last_list is not None
+            and self._now() - self._last_list.read_at < LIST_LIFETIME
+        )
+
+    def _failed_recently(self) -> bool:
+        return (
+            self._last_failed_at is not None
+            and self._now() - self._last_failed_at < RETRY_DELAY
+        )
+
+    async def _try_to_read(self) -> None:
+        try:
+            categories = await self._read()
+        except CategoryListUnavailable as exc:
+            logger.warning("Reading the category list failed: %s", exc)
+            self._last_failed_at = self._now()
+            self._failure_reason = str(exc)
+        else:
+            self._last_list = CategoryList(read_at=self._now(), categories=categories)
+            self._last_failed_at = None
