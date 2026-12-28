@@ -99,6 +99,21 @@ Spec Kit feature. Tooling, CI and documentation changes don't need one.
 The commands are Claude Code skills in [`.claude/skills/`](.claude/skills/). Each plan must pass
 the Constitution Check before work starts.
 
+### Fixing a bug
+
+If the API doesn't do what its spec or documentation says, use the bug commands instead. They come
+from Spec Kit's `bug` extension. Work on a `feature/fix-<slug>` branch from `develop`.
+
+| Step | Command | Produces |
+|---|---|---|
+| Find the cause and propose a fix | `/speckit-bug-assess <description> slug=<slug>` | `.specify/bugs/<slug>/assessment.md` |
+| Fix it | `/speckit-bug-fix slug=<slug>` | code, tests and `fix.md` |
+| Check the fix | `/speckit-bug-test slug=<slug>` | `test.md` |
+
+`/speckit-bug-fix` doesn't say when to write the test. Here, the test that reproduces the bug comes
+first and must fail before the code changes (constitution I). If the fix would change what the API is
+meant to do, it's a feature and needs a spec.
+
 ## 4. Write the test first
 
 - Write a test that fails, make it pass with the smallest change, then clean up.

@@ -66,3 +66,8 @@ The rules for all work are in [`.specify/memory/constitution.md`](.specify/memor
 Behaviour changes go through `/speckit-specify` → `/speckit-clarify` → `/speckit-plan` →
 `/speckit-tasks` → `/speckit-implement`. Feature docs live in `specs/<NNN>-<name>/`.
 Tooling, CI and documentation changes don't need a spec.
+
+Bugs go through `/speckit-bug-assess` → `/speckit-bug-fix` → `/speckit-bug-test` on a
+`feature/fix-<slug>` branch; the reports live in `.specify/bugs/<slug>/`. Write the test that
+reproduces the bug before changing the code, although `/speckit-bug-fix` doesn't demand it. The
+commands come from Spec Kit's `bug` extension (vendored; don't edit them).
