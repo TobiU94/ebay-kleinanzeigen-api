@@ -75,6 +75,10 @@ git switch -c feature/sync-upstream develop
 git merge --no-ff upstream/main
 ```
 
+If `.github/workflows/ci.yml` conflicts, keep our version and only carry over useful changes, such as
+newer action versions. The upstream file has other jobs, and without ours no pull request can be
+merged.
+
 Run the tests and pre-commit in the devcontainer, then open a pull request into `develop` and merge
 it with **Create a merge commit**.
 
@@ -146,6 +150,8 @@ How to merge:
   would conflict on every file both sides changed. For the same reason, `develop` must not require
   a linear history.
 
+GitHub checks every pull request automatically, see [Automatic checks](#8-automatic-checks).
+
 Before asking for review, check:
 
 - [ ] Branch is `feature/…` (or `release/…`, `hotfix/…`) and carries one concern.
@@ -155,3 +161,55 @@ Before asking for review, check:
 - [ ] No copied logic, no unused code.
 - [ ] README updated for user-visible changes, with a changelog entry if requests or responses
       changed.
+
+## 8. Automatic checks
+
+[`ci.yml`](.github/workflows/ci.yml) runs four checks. They don't wait for each other, so you see
+every problem at once:
+
+| Check | Passes when |
+|---|---|
+| `lint` | `uv run pre-commit run --all-files` passes in the devcontainer |
+| `test` | `uv run pytest -q` passes in the devcontainer; the live tests aren't included |
+| `devcontainer` | The devcontainer image builds |
+| `production-image` | The production image builds |
+
+They run:
+
+- on every pull request into `develop` or `main`, and again for every new commit;
+- on `develop` and `main` after every merge, because two pull requests can each pass and still break
+  something together. If that happens, fix it with another pull request;
+- on version tags.
+
+The production image is published only from `main` and version tags, after all four checks have
+passed. If this is your first contribution, the checks wait until the owner has allowed them to run.
+
+To find the cause of a failure, open **Details** next to the check and look at the step that failed.
+
+### Settings for the repository owner
+
+These settings live on GitHub, not in the repository. There is one ruleset for `develop` and one for
+`main`, under **Settings → Rules → Rulesets**:
+
+| Setting | `develop` | `main` |
+|---|---|---|
+| Enforcement status | Active | Active |
+| Bypass list | Empty | Empty |
+| Restrict deletions | On | On |
+| Block force pushes | On | On |
+| Require a pull request before merging | On, 0 approvals | On, 0 approvals |
+| Allowed merge methods | Merge, Squash | Merge |
+| Require status checks to pass | `lint`, `test`, `devcontainer`, `production-image` | The same four |
+| Require branches to be up to date before merging | Off | Off |
+| Require linear history | Off | Off |
+
+Require the checks on a branch only once it contains this workflow. A required check that never
+reports blocks every merge. For the same reason, renaming a job in `ci.yml` means updating both
+rulesets.
+
+Under **Settings → Actions → General**, approval for running workflows from forks is set to
+first-time contributors.
+
+**In an emergency**, for example when the checks themselves are broken and a fix has to go out: set
+the enforcement status of the ruleset to **Disabled**, merge, and set it back to **Active** right
+away.
