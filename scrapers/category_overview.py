@@ -102,8 +102,8 @@ async def _give_back(
 ) -> None:
     """Return the context, which also closes its page.
 
-    release_context can block forever while another caller waits for a free
-    context, so it needs its own time limit.
+    It has its own time limit, so that a page that doesn't close can't hold up
+    the category list.
     """
     try:
         async with asyncio.timeout(CLEANUP_TIMEOUT_SECONDS):

@@ -94,7 +94,7 @@ class OptimizedPlaywrightManager:
         self._context_in_use: list[BrowserContext] = []
         self._max_contexts = max_contexts
         self._semaphore = asyncio.Semaphore(max_concurrent)
-        self._context_lock = asyncio.Lock()
+        self._context_slots = asyncio.Semaphore(max_contexts)
 
         # Performance metrics
         self._contexts_created = 0
@@ -119,42 +119,43 @@ class OptimizedPlaywrightManager:
                 self._contexts_created += 1
 
     async def get_context(self) -> BrowserContext:
-        """Get a browser context from the pool or create a new one"""
-        async with self._context_lock:
+        """Get a browser context from the pool or create a new one.
+
+        Waits while all contexts are in use, without blocking their release.
+        """
+        await self._context_slots.acquire()
+        try:
             if self._context_pool:
                 context = self._context_pool.pop()
-                self._context_in_use.append(context)
                 self._contexts_reused += 1
-                return context
-
-            # Create new context if pool is empty and under limit
-            if len(self._context_in_use) < self._max_contexts:
+            else:
                 context = await _new_context(self._browser, get_random_ua())
-                self._context_in_use.append(context)
                 self._contexts_created += 1
-                return context
+        except BaseException:  # also when the caller is cancelled
+            self._context_slots.release()
+            raise
+        self._context_in_use.append(context)
+        return context
 
-            # If we're at the limit, wait and try again
-            await asyncio.sleep(0.1)
-            return await self.get_context()
-
-    async def release_context(self, context: BrowserContext):
+    async def release_context(self, context: BrowserContext) -> None:
         """Return a context to the pool for reuse"""
-        async with self._context_lock:
-            if context in self._context_in_use:
-                self._context_in_use.remove(context)
+        if context not in self._context_in_use:
+            return
+        self._context_in_use.remove(context)
+        try:
+            # Close all pages and clear session state so reused contexts
+            # don't carry Kleinanzeigen tracking cookies into the next request
+            for page in context.pages:
+                await page.close()
+            await context.clear_cookies()
 
-                # Close all pages and clear session state so reused contexts
-                # don't carry Kleinanzeigen tracking cookies into the next request
-                for page in context.pages:
-                    await page.close()
-                await context.clear_cookies()
-
-                # Add back to pool if under limit, otherwise close it
-                if len(self._context_pool) < self._max_contexts // 2:
-                    self._context_pool.append(context)
-                else:
-                    await context.close()
+            # Add back to pool if under limit, otherwise close it
+            if len(self._context_pool) < self._max_contexts // 2:
+                self._context_pool.append(context)
+            else:
+                await context.close()
+        finally:
+            self._context_slots.release()
 
     async def execute_with_semaphore(self, coro):
         """Execute a coroutine with concurrency control"""

@@ -696,6 +696,10 @@ Distributed under the MIT License. See `LICENSE` for more information.
 
 - `performance_metrics.detail_phase_time` on `GET /inserate-detailed` is now measured directly, so it only contains the time for fetching the details.
 
+#### Fixed
+
+- The API no longer hangs until a restart when more than 20 Kleinanzeigen pages load at the same time. Further pages now wait until a browser context is free.
+
 ---
 
 ### v0.2.0 (December 2026) — Category filter for the search endpoints
