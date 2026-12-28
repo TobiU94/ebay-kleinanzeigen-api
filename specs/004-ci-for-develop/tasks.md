@@ -111,14 +111,14 @@ Each task uses its own throwaway branch from `feature/004-ci-for-develop` and a 
 
 - [X] T038 [US3] (owner) Limit the allowed merge methods in the rulesets: squash and merge commit for `develop`, merge commit only for `main` (`specs/004-ci-for-develop/contracts/checks.md`). Read them back through the GitHub API
 - [X] T024 [US3] Add a section on the automatic checks to `CONTRIBUTING.md`: which checks run when, the owner's settings including approval for first-time contributors, and how to switch a ruleset off and on in an emergency (FR-010). In "Syncing from the upstream repository", add that for conflicts in `ci.yml` our version is kept and only useful changes, such as newer tool versions, are carried over. Link to it from section 7, "Pull requests"
-- [ ] T025 [US3] (owner) Review the pull request and squash-merge it into `develop`, once T016 to T020, T024 and T038 are done
+- [X] T025 [US3] (owner) Review the pull request and squash-merge it into `develop`, once T016 to T020, T024 and T038 are done
 
 ### After the merge
 
-- [ ] T026 [US3] Quickstart scenario 9: the run on `develop` passes all four checks, and no new image appears in the package registry
-- [ ] T027 [US3] (owner) In the ruleset `develop`, require `test`, `lint`, `devcontainer` and `production-image` with GitHub Actions as the source; leave "Require branches to be up to date before merging" off (`specs/004-ci-for-develop/contracts/checks.md`)
-- [ ] T028 [US3] Quickstart scenarios 6 and 7: with a throwaway pull request whose test fails, the owner can't merge; then confirm through the API that the ruleset is active, and check that a direct push to `develop` is refused
-- [ ] T029 [US3] Quickstart scenario 8: a passing pull request that is behind `develop` can be merged without an approval or an update, and *Create a merge commit* is offered (FR-009)
+- [X] T026 [US3] Quickstart scenario 9: the run on `develop` passes all four checks, and no new image appears in the package registry
+- [X] T027 [US3] (owner) In the ruleset `develop`, require `test`, `lint`, `devcontainer` and `production-image` with GitHub Actions as the source; leave "Require branches to be up to date before merging" off (`specs/004-ci-for-develop/contracts/checks.md`)
+- [X] T028 [US3] Quickstart scenarios 6 and 7: with a throwaway pull request whose test fails, the owner can't merge; then confirm through the API that the ruleset is active, and check that a direct push to `develop` is refused
+- [X] T029 [US3] Quickstart scenario 8: a passing pull request that is behind `develop` can be merged without an approval or an update, and *Create a merge commit* is offered (FR-009)
 
 **Checkpoint**: `develop` is fully protected.
 
@@ -126,11 +126,11 @@ Each task uses its own throwaway branch from `feature/004-ci-for-develop` and a 
 
 ## Phase 6: Wrap-up
 
-- [ ] T030 Collect the duration of a pull request run with a cache and the results of T026 to T029. Then the owner starts `/feature-wrapup 004` and passes them on; the command creates the branch `feature/004-wrapup` itself and, once approved, records them in `specs/004-ci-for-develop/research.md`. Its pull request lists T031 and T032 as carried over
+- [X] T030 Collect the duration of a pull request run with a cache and the results of T026 to T029. Then the owner starts `/feature-wrapup 004` and passes them on; the command creates the branch `feature/004-wrapup` itself and, once approved, records them in `specs/004-ci-for-develop/research.md`. Its pull request lists T031 and T032 as carried over
 
 ### Carried over to the next release
 
-These tasks wait until a release has brought the new workflow to `main`; don't do them earlier (research R7).
+Everything else was finished on 2026-12-28. These two tasks stay open until a release has brought the new workflow to `main`; don't do them earlier (research R7).
 
 - [ ] T031 Quickstart scenario 10: the image is published from `main` only after all four checks passed (FR-006)
 - [ ] T032 (owner) Require the same four checks in the ruleset `main`, as in T027 (`specs/004-ci-for-develop/contracts/checks.md`)

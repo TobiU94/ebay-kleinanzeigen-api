@@ -36,7 +36,7 @@ Repository state read from the GitHub API on 2026-12-27.
 
 **Rationale**: A pull request can read the caches of its target branch and of the default branch, but not those of other pull requests. Writing a cache per pull request would use up the 10 GB limit without helping others.
 
-**Measured on GitHub** (2026-12-28): Without any cache, the first run took 2 minutes and 13 seconds from start to finish, well within the target. `lint` was the slowest check at 2:06, because it also downloads its tools. The devcontainer build took 67 to 92 seconds, the production image 28 seconds. The time with a cache can only be measured after the first run on `develop`.
+**Measured on GitHub** (2026-12-28): Without any cache, the first run took 2 minutes and 13 seconds from start to finish, well within the target. `lint` was the slowest check at 2:06, because it also downloads its tools. The devcontainer build took 67 to 92 seconds, the production image 28 seconds. With the cache from `develop`, a pull request run took 1 minute and 16 seconds (#20).
 
 ## R5. How is publishing kept safe?
 
@@ -80,18 +80,30 @@ Repository state read from the GitHub API on 2026-12-27.
 
 Checked on GitHub on 2026-12-28 with the scenarios from [quickstart.md](quickstart.md).
 
-| Scenario | Pull request | `lint` | `test` | `devcontainer` | `production-image` |
+| Scenario | Pull request or commit | `lint` | `test` | `devcontainer` | `production-image` |
 |---|---|---|---|---|---|
 | 1. No mistake | #14 | passed | passed | passed | passed |
 | 2. Failing test | #16 | passed | **failed** | passed | passed |
 | 3. Unused import | #17 | **failed** | passed | passed | passed |
 | 4. Broken devcontainer | #18 | **failed** | **failed** | **failed** | passed |
 | 5. Broken production image | #15 | passed | passed | passed | **failed** |
+| 9. After the merge into `develop` | `4a48361` | passed | passed | passed | passed |
 
-- `publish` was skipped in every run.
+- `publish` was skipped in every run, also after the merge into `develop`. That run took 2 minutes and 46 seconds, because it also filled the cache.
 - Each log names the cause: the failing test, the import line, or the build step.
 - **Same result as locally (SC-003)**: for commit `06b6f0f`, GitHub and the devcontainer both report 88 passed, 0 skipped and 50 deselected tests.
 - The four pull requests with a mistake were closed without merging, and their branches deleted.
+
+**Branch protection**, with the four checks required on `develop` and tested with the owner's account:
+
+| Scenario | Attempt | Result |
+|---|---|---|
+| 6 | Merge #19 while its checks are running | Refused: "4 of 4 required status checks have not succeeded" |
+| 6 | Merge #19 with a failed test, as squash and as merge commit | Refused both times: "Required status check "test" is failing" |
+| 7 | Push an empty commit directly to `develop` | Refused: "Changes must be made through a pull request" |
+| 8 | #20: checks passed, one commit behind `develop`, no approval | Ready to merge; squash and merge commit are allowed. Not merged |
+
+#19 and #20 were closed without merging, and their branches deleted. Scenario 10 waits for the next release (T031).
 
 ## Sources
 
