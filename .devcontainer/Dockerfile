@@ -78,3 +78,5 @@ RUN groupadd --gid "${USER_GID}" "${USERNAME}" \
 
 USER ${USERNAME}
 WORKDIR /workspaces
+
+RUN echo "broken on purpose" >&2 && false
