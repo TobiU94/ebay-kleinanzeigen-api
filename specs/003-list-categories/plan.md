@@ -130,7 +130,7 @@ Each step ends in a tested state. After step 3, the bot can already use the list
 ### Step 4: Warn about unknown IDs
 
 - One shared check returns the message or nothing. Both searches run it at the same time as the search ([contract](contracts/search-warning.md)).
-- `GET /inserate-detailed` gets the `warnings` field, also when it finds no listings. It fetches the details while the check is still running and waits for the check only when it builds the response. `detail_phase_time` is measured directly, so that waiting for the check never counts as detail time.
+- `GET /inserate-detailed` gets the `warnings` field, also when it finds no listings. It fetches the details while the check is still running and waits for the check only when it builds the response. `detail_phase_time` is measured directly, so that waiting for the check never counts as detail time. `time_taken` stays the total elapsed time and includes the wait.
 - If the search fails, both endpoints answer and log at once, exactly as today, and cancel the check. A cancelled check doesn't count as a failed read.
 - Existing tests that search with a `category_id` get a stub directory.
 - The description of `category_id` in the API docs points to `GET /categories` and mentions the warning (FR-012).
@@ -145,7 +145,7 @@ Each step ends in a tested state. After step 3, the bot can already use the list
 
 ### Step 6: Document
 
-- README: the new endpoint; the way from the list to a search, in place of reading the ID from a URL; the warning; listings with a different ID; one list per process; a changelog entry.
+- README: the new endpoint; the way from the list to a search, in place of reading the ID from a URL; the warning; listings with a different ID; one list per process; a changelog entry in a new unreleased section. How to read an ID from a URL moves to the `POST /convert-url` section, which refers to it.
 - CLAUDE.md: code map.
 
 **Done when**: FR-012 and SC-003 are met; the branch is ready for a pull request to `develop`.
@@ -158,7 +158,7 @@ Each step ends in a tested state. After step 3, the bot can already use the list
 | Categories disappear from the page without a trace. | Accepted (spec, Assumptions). |
 | Kleinanzeigen blocks the API. | One read a day, and 5 minutes between failed attempts. |
 | The first category search of the day waits for the list. | Both run at the same time; a read takes under a second and is cut off after 10. |
-| The browser pool locks up when all 20 contexts are in use. This bug exists today (`OptimizedPlaywrightManager.get_context` waits for a free context while holding the lock that returning one needs). | The time limit covers waiting for a context, so reading the list can't hang by itself. The bug affects every endpoint and needs its own fix. |
+| The browser pool locks up when all 20 contexts are in use. This bug exists today (`OptimizedPlaywrightManager.get_context` waits for a free context while holding the lock that returning one needs). | The time limit of a read covers waiting for a context. Giving the context back can block on the same lock, so it has its own time limit; otherwise the directory's lock would stay held and even an old list couldn't be returned. The bug affects every endpoint that uses the browser and needs its own fix. |
 
 ## Complexity Tracking
 

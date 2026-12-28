@@ -25,7 +25,7 @@ No parameters.
 
 ## `503`
 
-There is no list, and the overview can't be read (or couldn't less than 5 minutes ago). `detail` names the reason:
+There is no list, and the overview can't be read (or couldn't less than 5 minutes ago). `detail` names the reason, which the endpoint puts after "Category list unavailable: ":
 
 ```json
 {"detail": "Category list unavailable: Kleinanzeigen answered with HTTP 403"}

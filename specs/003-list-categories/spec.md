@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-27
 
-**Status**: Clarified. Next step is `/speckit-plan`.
+**Status**: Planned and analyzed. Next step is `/speckit-implement`.
 
 **Input**: User description: "Add a new endpoint GET /categories that returns all Kleinanzeigen categories (ID, name, parent category, path such as "Elektronik > PCs"), so that client applications, in particular a bot that translates user instructions into searches, can choose a valid category ID for the basic and the detailed search. The client picks the category itself; the API does not guess, and embeddings or semantic matching are out of scope."
 
@@ -132,7 +132,7 @@ The bot searches with an ID that doesn't exist, because it made it up or uses an
 
 ## Assumptions
 
-- **Depends on feature 001**: The category filter must be merged first; without it, the IDs can't be used in a search.
+- **Depends on feature 001**: The IDs are only useful with its category filter, which was released in v0.2.0.
 - **Source (verified live on 2026-12-27)**: `https://www.kleinanzeigen.de/s-kategorien.html` lists 164 categories on two levels, 15 of them top-level. All 164 IDs and all 164 paths are unique; 11 names occur twice. It has no descriptions, so the path is the only context a client gets.
 - **Second entries (verified live on 2026-12-27)**: On the first result page of each, the listings of eight entries under "Dienstleistungen" carried the ID of another entry: `288` → `236`, `289` → `280`, `290` → `237`, `291` → `239`, `292` → `191`, `293` → `226`, `295` → `133`, `296` → `238`. Only entries that share their name with another one were checked, so there may be more. The hit counts of a pair are usually the same, but not always: `296` had 17,636 hits, `238` had 16,336.
 - **Read live and kept for a while, not stored in the project**: A stored list would become outdated without anyone noticing. Categories change rarely, so 24 hours is current enough.

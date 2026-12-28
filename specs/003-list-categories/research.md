@@ -20,6 +20,8 @@ The page also has a hidden menu that links the 15 top-level categories a second 
 
 **Rationale**: Three reads with the project's own `OptimizedPlaywrightManager` each returned 200 and all 164 entries, in 0.63 to 0.78 s, at `domcontentloaded`. 10 seconds is more than ten times that and limits how long a search can be held up. There is no retry within a read, because the spec sets the next attempt to 5 minutes later (FR-007).
 
+Closing the page and giving the context back have a separate limit of 5 seconds. `release_context` needs the lock that a caller waiting for a free context holds, so it can block forever when all contexts are in use (reproduced on 2026-12-28 with a pool of one). If the cleanup fails or takes too long, it is logged and the result of the read still counts.
+
 **Alternatives considered**: Plain HTTP with `httpx`. A single `curl` request also worked, but it would add a second way of fetching pages with its own headers and errors, and the constitution names Playwright for fetching.
 
 ## R3. Where is the list kept?
