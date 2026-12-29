@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-27
 
-**Status**: Implemented (PR #25; merged 2026-12-28)
+**Status**: Released in v0.3.0 (PR #25; 2026-12-29)
 
 **Input**: User description: "Add a new endpoint GET /categories that returns all Kleinanzeigen categories (ID, name, parent category, path such as "Elektronik > PCs"), so that client applications, in particular a bot that translates user instructions into searches, can choose a valid category ID for the basic and the detailed search. The client picks the category itself; the API does not guess, and embeddings or semantic matching are out of scope."
 
