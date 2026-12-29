@@ -76,7 +76,7 @@ async def lifespan(app: FastAPI):
         await browser_manager.close()
 
 
-app = FastAPI(version="0.2.0", lifespan=lifespan)
+app = FastAPI(version="0.3.0", lifespan=lifespan)
 
 
 @app.get("/", response_model=RootResponse)

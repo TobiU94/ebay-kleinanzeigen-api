@@ -682,7 +682,7 @@ Distributed under the MIT License. See `LICENSE` for more information.
 
 ## Changelog
 
-### Unreleased — Category list
+### v0.3.0 (December 2026) — Category list and reliable multi-page searches
 
 #### New endpoint
 
