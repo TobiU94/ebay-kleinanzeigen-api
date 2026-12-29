@@ -19,7 +19,7 @@ Only the changes are listed. Everything else about these endpoints (other parame
 | `category_id` omitted | Identical to today (FR-003). |
 | `category_id=228` | `200`, same response shape as today; every listing is from category 228 or one of its subcategories. |
 | `category_id=228` with `query`, `location`, `radius`, `min_price`, `max_price` | `200`; all filters apply together, on every page (FR-004, FR-005). |
-| `category_id=99999` (well-formed, unknown to Kleinanzeigen) | `200`; the listings Kleinanzeigen shows for the same search without the category. No error, no warning (FR-009). |
+| `category_id=99999` (well-formed, unknown to Kleinanzeigen) | `200`; the listings Kleinanzeigen shows for the same search without the category. No error, no warning (FR-009). Since [feature 003](../../003-list-categories/contracts/search-warning.md), the response has a warning. |
 | `category_id=abc`, `0` or `-5` | `422` with the framework's standard validation body naming `category_id` (FR-008). |
 
 Both endpoints behave identically for `category_id` (FR-011).

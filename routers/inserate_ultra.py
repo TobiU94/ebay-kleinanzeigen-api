@@ -2,12 +2,14 @@
 Ultra-optimized router for maximum performance scraping.
 """
 
+import asyncio
 import logging
 from datetime import datetime
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Query, Request
 
+from routers.category_check import unknown_category_warning
 from routers.search_parameters import CategoryId
 from schemas import ErrorResponse, SearchResponse
 from scrapers.inserate_ultra_optimized import ultra_optimized_scrape_inserate
@@ -54,6 +56,9 @@ async def get_inserate_ultra_optimized(
     if not browser_manager:
         raise HTTPException(status_code=503, detail="Service unavailable")
 
+    category_check = asyncio.create_task(
+        unknown_category_warning(request.app.state.category_directory, category_id)
+    )
     try:
         # Execute ultra-optimized scraping
         result = await ultra_optimized_scrape_inserate(
@@ -87,6 +92,10 @@ async def get_inserate_ultra_optimized(
             }
             result["performance_metrics"] = essential_metrics
 
+        category_warning = await category_check
+        if category_warning:
+            result["warnings"] = [category_warning, *result.get("warnings", [])]
+
         return result
 
     except HTTPException:
@@ -94,3 +103,6 @@ async def get_inserate_ultra_optimized(
     except Exception:
         logger.exception("GET /inserate failed")
         raise HTTPException(status_code=500, detail="Internal server error")
+    finally:
+        # Has no effect unless the request failed before the check was done.
+        category_check.cancel()

@@ -10,10 +10,9 @@ CategoryId = Annotated[
         ge=1,
         description=(
             "Kleinanzeigen category ID; only listings from this category and its "
-            "subcategories are returned. To find it, pick the category on the "
-            "website and read the number after `c` in the last part of the URL "
-            "(e.g. `228` in `k0c228l14447r200`). Like the website, an unknown ID "
-            "returns the search without a category."
+            "subcategories are returned. Valid IDs come from `GET /categories`. "
+            "Like the website, an unknown ID returns the search without a "
+            "category; the response then has a warning."
         ),
     ),
 ]

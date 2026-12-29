@@ -128,12 +128,12 @@ Each task uses its own throwaway branch from `feature/004-ci-for-develop` and a 
 
 - [X] T030 Collect the duration of a pull request run with a cache and the results of T026 to T029. Then the owner starts `/feature-wrapup 004` and passes them on; the command creates the branch `feature/004-wrapup` itself and, once approved, records them in `specs/004-ci-for-develop/research.md`. Its pull request lists T031 and T032 as carried over
 
-### Carried over to the next release
+### After the release
 
-Everything else was finished on 2026-12-28. These two tasks stay open until a release has brought the new workflow to `main`; don't do them earlier (research R7).
+These two tasks had to wait until a release had brought the new workflow to `main` (research R7). They were done with v0.2.0 on 2026-12-28.
 
-- [ ] T031 Quickstart scenario 10: the image is published from `main` only after all four checks passed (FR-006)
-- [ ] T032 (owner) Require the same four checks in the ruleset `main`, as in T027 (`specs/004-ci-for-develop/contracts/checks.md`)
+- [X] T031 Quickstart scenario 10: the image is published from `main` only after all four checks passed (FR-006)
+- [X] T032 (owner) Require the same four checks in the ruleset `main`, as in T027 (`specs/004-ci-for-develop/contracts/checks.md`)
 
 ---
 
@@ -144,7 +144,7 @@ Everything else was finished on 2026-12-28. These two tasks stay open until a re
 - **US3 needs US1**: a check can only be required once it reports results. The rulesets themselves (T021 to T023) didn't depend on anything.
 - **T024** only touches `CONTRIBUTING.md` and can be done any time after T009.
 - **T038** is a GitHub setting and can be done at any time before T025.
-- **T031 and T032** wait for the next release and don't hold up finishing the feature.
+- **T031 and T032** need a release that contains the new workflow.
 
 ## Parallel Opportunities
 

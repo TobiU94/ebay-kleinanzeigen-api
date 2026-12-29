@@ -55,6 +55,14 @@ EXPECTED_TOP_FIELDS = {
 
 COOLDOWN = 5  # seconds between requests to avoid rate limiting
 
+# A results page has 25 regular listings plus 2 promoted ones at the top
+# (checked on 2026-12-28).
+REGULAR_PER_PAGE = 25
+MAX_PER_PAGE = 27
+# Listings move to the next page while pages are being fetched, and repeated ones
+# are removed, so a page of a longer search can contribute fewer.
+MIN_NEW_PER_PAGE = 20
+
 
 # ── Fixtures — fetch once, reuse across all tests ─────────────────────────────
 
@@ -181,47 +189,30 @@ def test_total_results_exceeds_100k(single_page_response):
 # ── Result counts per page ────────────────────────────────────────────────────
 
 
-def test_single_page_returns_25_results(single_page_response):
-    assert single_page_response["unique_results"] == 25, (
-        f"Expected 25, got {single_page_response['unique_results']}"
+def _assert_every_page_contributes(response: dict, pages: int) -> None:
+    count = response["unique_results"]
+    assert len(response["results"]) == count
+    assert pages * MIN_NEW_PER_PAGE <= count <= pages * MAX_PER_PAGE, (
+        f"{count} listings don't match {pages} pages"
     )
-    assert len(single_page_response["results"]) == 25
 
 
-def test_two_pages_returns_50_results(single_page_response, two_page_response):
-    one_page = single_page_response["unique_results"]
-    two_page = two_page_response["unique_results"]
-    assert two_page > one_page, (
-        f"2-page fetch ({two_page}) should return more results than 1-page ({one_page})"
-    )
-    assert two_page <= 50, (
-        f"2-page fetch should return at most 50 results, got {two_page}"
-    )
-    assert len(two_page_response["results"]) == two_page
+def test_single_page_returns_a_full_page(single_page_response):
+    count = single_page_response["unique_results"]
+    assert REGULAR_PER_PAGE <= count <= MAX_PER_PAGE
+    assert len(single_page_response["results"]) == count
 
 
-def test_three_pages_returns_75_results(two_page_response, three_page_response):
-    two_page = two_page_response["unique_results"]
-    three_page = three_page_response["unique_results"]
-    assert three_page >= two_page, (
-        f"3-page fetch ({three_page}) should return at least as many results as 2-page ({two_page})"
-    )
-    assert three_page <= 75, (
-        f"3-page fetch should return at most 75 results, got {three_page}"
-    )
-    assert len(three_page_response["results"]) == three_page
+def test_two_pages_return_listings_of_both(two_page_response):
+    _assert_every_page_contributes(two_page_response, 2)
 
 
-def test_four_pages_returns_100_results(three_page_response, four_page_response):
-    three_page = three_page_response["unique_results"]
-    four_page = four_page_response["unique_results"]
-    assert four_page >= three_page, (
-        f"4-page fetch ({four_page}) should return at least as many results as 3-page ({three_page})"
-    )
-    assert four_page <= 100, (
-        f"4-page fetch should return at most 100 results, got {four_page}"
-    )
-    assert len(four_page_response["results"]) == four_page
+def test_three_pages_return_listings_of_all(three_page_response):
+    _assert_every_page_contributes(three_page_response, 3)
+
+
+def test_four_pages_return_listings_of_all(four_page_response):
+    _assert_every_page_contributes(four_page_response, 4)
 
 
 # ── Metrics per page count ────────────────────────────────────────────────────
@@ -236,27 +227,21 @@ def test_single_page_metrics(single_page_response):
 
 def test_two_pages_metrics(two_page_response):
     pm = two_page_response["performance_metrics"]
-    assert 1 <= pm["pages_requested"] <= 2, (
-        f"Expected 1–2 pages, got {pm['pages_requested']}"
-    )
+    assert pm["pages_requested"] == 2
     assert pm["pages_successful"] == pm["pages_requested"]
     assert pm["success_rate"] == 100.0
 
 
 def test_three_pages_metrics(three_page_response):
     pm = three_page_response["performance_metrics"]
-    assert 1 <= pm["pages_requested"] <= 3, (
-        f"Expected 1–3 pages, got {pm['pages_requested']}"
-    )
+    assert pm["pages_requested"] == 3
     assert pm["pages_successful"] == pm["pages_requested"]
     assert pm["success_rate"] == 100.0
 
 
 def test_four_pages_metrics(four_page_response):
     pm = four_page_response["performance_metrics"]
-    assert 1 <= pm["pages_requested"] <= 4, (
-        f"Expected 1–4 pages, got {pm['pages_requested']}"
-    )
+    assert pm["pages_requested"] == 4
     assert pm["pages_successful"] == pm["pages_requested"]
     assert pm["success_rate"] == 100.0
 
@@ -276,9 +261,10 @@ def test_future_cutoff_stops_after_first_page(future_cutoff_response):
 
 
 def test_past_cutoff_does_not_filter(past_cutoff_response):
-    """A cutoff far in the past keeps every listing — result count same as no filter."""
-    assert past_cutoff_response["unique_results"] == 25
-    assert len(past_cutoff_response["results"]) == 25
+    """A cutoff far in the past keeps every listing, so the page stays full."""
+    count = past_cutoff_response["unique_results"]
+    assert REGULAR_PER_PAGE <= count <= MAX_PER_PAGE
+    assert len(past_cutoff_response["results"]) == count
 
 
 def test_published_at_respects_cutoff(four_page_response):

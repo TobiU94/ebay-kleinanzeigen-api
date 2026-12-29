@@ -103,7 +103,16 @@ Checked on GitHub on 2026-12-28 with the scenarios from [quickstart.md](quicksta
 | 7 | Push an empty commit directly to `develop` | Refused: "Changes must be made through a pull request" |
 | 8 | #20: checks passed, one commit behind `develop`, no approval | Ready to merge; squash and merge commit are allowed. Not merged |
 
-#19 and #20 were closed without merging, and their branches deleted. Scenario 10 waits for the next release (T031).
+#19 and #20 were closed without merging, and their branches deleted.
+
+**Publishing** (scenario 10), checked with release v0.2.0 on 2026-12-28:
+
+| Event | Last check finished (UTC) | `publish` started | Image tags |
+|---|---|---|---|
+| Merge into `main` (`85c96c6`) | 00:44:30 | 00:44:37 | `main`, `sha-85c96c6` |
+| Tag `v0.2.0` | 00:47:31 | 00:47:37 | `0.2.0`, `0.2`, `latest`, `sha-85c96c6` |
+
+The images are at `ghcr.io/tobiu94/ebay-kleinanzeigen-api` and can be downloaded without logging in. The four checks are now required on `main` too.
 
 ## Sources
 

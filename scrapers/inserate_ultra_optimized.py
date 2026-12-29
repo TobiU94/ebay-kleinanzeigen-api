@@ -19,7 +19,6 @@ from fastapi import HTTPException
 from utils.asyncio_optimizations import (
     EventLoopOptimizer,
     HighPerformanceTaskManager,
-    MemoryOptimizedProcessor,
     monitor_slow_coroutines,
 )
 from utils.breadcrumb import TOTAL_RESULTS_SELECTOR, parse_breadcrumb
@@ -193,11 +192,7 @@ class UltraOptimizedScraper:
     def __init__(self, browser_manager: OptimizedPlaywrightManager):
         self.browser_manager = browser_manager
         self.task_manager = HighPerformanceTaskManager(
-            max_concurrent=browser_manager._semaphore._value
-        )
-        self.memory_processor = MemoryOptimizedProcessor(
-            max_concurrent=browser_manager._semaphore._value,
-            gc_threshold=50,  # More frequent GC for memory efficiency
+            max_concurrent=browser_manager.max_concurrent
         )
 
         # Setup uvloop if available
@@ -792,7 +787,6 @@ class UltraOptimizedScraper:
     async def cleanup(self):
         """Clean up all resources."""
         await self.task_manager.cancel_all()
-        await self.memory_processor.cleanup()
         gc.collect()
 
 

@@ -42,6 +42,10 @@ The rules for all work are in [`.specify/memory/constitution.md`](.specify/memor
 - `utils/search_url.py` builds the Kleinanzeigen URL for both structured searches; a new filter goes
   there. Parameters both search endpoints share are declared once in `routers/search_parameters.py`
   (so far `category_id`).
+- `GET /categories` is `routers/categories.py`. `scrapers/category_overview.py` reads the overview
+  page, `utils/category_list.py` builds the list and rejects an incomplete one, and
+  `utils/category_directory.py` keeps it for 24 hours (one instance in `app.state`, created in
+  `main.py`). `routers/category_check.py` has the warning about unknown IDs for both searches.
 - `tests/conftest.py` has the stubs for running the scraper offline and recording requested URLs.
 - `utils/parse_kleinanzeigen_url.py` backs `POST /convert-url`.
 
@@ -62,3 +66,12 @@ The rules for all work are in [`.specify/memory/constitution.md`](.specify/memor
 Behaviour changes go through `/speckit-specify` → `/speckit-clarify` → `/speckit-plan` →
 `/speckit-tasks` → `/speckit-implement`. Feature docs live in `specs/<NNN>-<name>/`.
 Tooling, CI and documentation changes don't need a spec.
+
+Bugs go through `/speckit-bug-assess` → `/speckit-bug-fix` → `/speckit-bug-test` on a
+`feature/fix-<slug>` branch; the reports live in `.specify/bugs/<slug>/`. Write the test that
+reproduces the bug before changing the code, although `/speckit-bug-fix` doesn't demand it.
+
+To decide whether an idea is worth a spec, there is `/speckit-assess-intake` → `-research` →
+`-define` → `-shape` → `-decide` (optional; reports in `.specify/assessments/<slug>/`). It is not
+for bugs. Both command sets come from Spec Kit's `bug` and `assess` extensions (vendored; don't edit
+them).

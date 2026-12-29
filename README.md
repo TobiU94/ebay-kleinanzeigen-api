@@ -136,15 +136,21 @@ curl "http://localhost:8000/inserate?query=fahrrad&page_count=10&min_publish_dat
 
 ##### Finding a category ID
 
-1. Pick the category on [kleinanzeigen.de](https://www.kleinanzeigen.de) and run a search.
-2. Look at the last part of the URL. The category ID is the number after `c`:
+1. Get all categories from [`GET /categories`](#6-list-categories) and pick one by its `path`:
 
-   ```text
-   https://www.kleinanzeigen.de/s-pcs/weilburg/preis::600/gaming-pc/k0c228l14447r200
-                                                                       ^^^
+   ```sh
+   curl "http://localhost:8000/categories"
    ```
 
-An ID that Kleinanzeigen doesn't know is ignored, as on the website: you get the results of the same search without a category, and no error. If results from other categories show up, check the ID. A value that isn't a positive whole number is rejected with HTTP 422.
+2. Pass its `id` as `category_id`. For "Elektronik > PCs" that is `228`:
+
+   ```sh
+   curl "http://localhost:8000/inserate?query=Gaming%20PC&category_id=228"
+   ```
+
+Only use IDs from the list. Kleinanzeigen ignores an ID it doesn't know: you get the results of the same search without a category, and no error. The response then has a [warning](#get-inserate-and-get-inserate-detailed) that names the ID. A value that isn't a positive whole number is rejected with HTTP 422.
+
+Listings can carry a different category ID than the one you searched for, because the website lists some categories twice. For example, a search with `288` ("Dienstleistungen > Altenpflege") returns listings from `236` ("Familie, Kind & Baby > Altenpflege").
 
 #### 2. Fetch Listing Details
 
@@ -279,12 +285,12 @@ Pages are fetched **sequentially** to avoid IP-level rate limiting by Kleinanzei
 ```
 
 - **`url`** *(string, required)*: Any Kleinanzeigen search or category URL.
-- **`max_pages`** *(integer, optional)*: Number of pages to fetch (default: 1). Each page returns up to 25 listings.
+- **`max_pages`** *(integer, optional)*: Number of pages to fetch (default: 1). Each page returns up to 27 listings: 25 regular ones and 2 promoted ones. Repeated listings are removed.
 - **`min_publish_date`** *(datetime, optional)*: Stop fetching once a page contains listings published before this datetime. Listings older than the threshold are removed from the final results. Format: `YYYY-MM-DDTHH:MM:SS`. Supports intraday precision — e.g. `"2026-05-04T08:00:00"` keeps only listings from that morning onward.
 
 ##### curl Examples
 
-**Single page — VW with Klima (25 results):**
+**Single page — VW with Klima (up to 27 results):**
 ```sh
 curl -X POST http://localhost:8000/inserate-by-url \
   -H "Content-Type: application/json" \
@@ -294,7 +300,7 @@ curl -X POST http://localhost:8000/inserate-by-url \
   }'
 ```
 
-**3 pages — VW with Klima (up to 75 results):**
+**3 pages — VW with Klima (up to 81 results):**
 ```sh
 curl -X POST http://localhost:8000/inserate-by-url \
   -H "Content-Type: application/json" \
@@ -348,7 +354,7 @@ curl -s -X POST http://localhost:8000/inserate-by-url \
 ```
 Expected: `"unique_results": 0`, `"pages_requested": 1`.
 
-**Verify no false filtering: past cutoff → full 25 results:**
+**Verify no false filtering: past cutoff → a full page:**
 ```sh
 curl -s -X POST http://localhost:8000/inserate-by-url \
   -H "Content-Type: application/json" \
@@ -358,7 +364,7 @@ curl -s -X POST http://localhost:8000/inserate-by-url \
     "min_publish_date": "2000-01-01T00:00:00"
   }' | python -m json.tool
 ```
-Expected: `"unique_results": 25`.
+Expected: `"unique_results"` between 25 and 27.
 
 **Verify schema enforcement: plain date string → HTTP 422:**
 ```sh
@@ -397,7 +403,7 @@ curl -s -X POST http://localhost:8000/inserate-by-url \
       "distance_km": 12.5
     }
   ],
-  "unique_results": 75,
+  "unique_results": 80,
   "total_results": 120140,
   "time_taken": 12.358,
   "performance_metrics": {
@@ -438,7 +444,12 @@ curl -s -X POST http://localhost:8000/inserate-by-url \
 
 **Endpoint:** `POST /convert-url`
 
-**Description:** Parses a Kleinanzeigen URL and returns two groups of parameters: `inserate_params` (what the `/inserate` endpoint currently understands) and `unmapped` (everything it doesn't convert, such as category, brand, year, or transmission). `/inserate` accepts the category as `category_id`, but this endpoint still lists it under `unmapped`; copy it into your search yourself. For URLs that include a place, the category ID can be missing from the response; [read it from the URL](#finding-a-category-id) instead.
+**Description:** Parses a Kleinanzeigen URL and returns two groups of parameters: `inserate_params` (what the `/inserate` endpoint currently understands) and `unmapped` (everything it doesn't convert, such as category, brand, year, or transmission). `/inserate` accepts the category as `category_id`, but this endpoint still lists it under `unmapped`; copy it into your search yourself. For URLs that include a place, the category ID can be missing from the response. Read it from the last part of the URL instead; it is the number after `c`:
+
+```text
+https://www.kleinanzeigen.de/s-pcs/weilburg/preis::600/gaming-pc/k0c228l14447r200
+                                                                    ^^^
+```
 
 ##### Request Body
 
@@ -494,6 +505,39 @@ curl -X POST http://localhost:8000/convert-url \
 }
 ```
 
+#### 6. List Categories
+
+**Endpoint:** `GET /categories`
+
+**Description:** Returns all categories from [Kleinanzeigen's category overview](https://www.kleinanzeigen.de/s-kategorien.html), in the order of the website. Use it to [find a category ID](#finding-a-category-id) for a search.
+
+##### Query Parameters
+
+- **`refresh`** *(boolean, optional)*: `true` reads the list from Kleinanzeigen now instead of using the one the API keeps for 24 hours (default `false`). If that fails, the answer is HTTP 503 with the reason, even if there is an older list; requests without `refresh` still get that one. Meant for testing: every such request loads a page from Kleinanzeigen, so don't use it in regular operation.
+
+##### Example Response
+
+Shortened; the full list has about 160 categories:
+
+```json
+{
+  "success": true,
+  "read_at": "2026-12-27T20:30:00Z",
+  "categories": [
+    {"id": 161, "name": "Elektronik", "parent_id": null, "path": "Elektronik"},
+    {"id": 228, "name": "PCs", "parent_id": 161, "path": "Elektronik > PCs"}
+  ]
+}
+```
+
+- **`categories[].path`**: The names from the top level down. Unlike `name`, it is unique: "Elektronik" is also a subcategory of "Dienstleistungen".
+- **`categories[].parent_id`**: `null` for a top-level category. A search in a top-level category includes its subcategories.
+- **`read_at`**: When the list was read from Kleinanzeigen. The API keeps it in memory for 24 hours. If Kleinanzeigen's overview can't be read after that, you get the last list, and the API tries again after 5 minutes at the earliest.
+
+If there is no list yet and the overview can't be read, the answer is HTTP 503 with the reason in `detail`.
+
+Every process of the API reads and keeps its own list. A restart, or running several workers, therefore causes additional requests to Kleinanzeigen.
+
 ### Documentation
 
 #### API Response Format
@@ -504,7 +548,7 @@ curl -X POST http://localhost:8000/convert-url \
 {
   "success": true,
   "time_taken": 1.23,
-  "unique_results": 25,
+  "unique_results": 27,
   "total_results": 11089,
   "results": [
     {
@@ -526,6 +570,18 @@ curl -X POST http://localhost:8000/convert-url \
 
 This is the `/inserate` response. `/inserate-detailed` returns the listings under `data` instead of `results`, nests a `details` object inside each listing with full description, seller info, and location, and reports `listings_found` and `details_fetched` in `performance_metrics`.
 
+If the `category_id` isn't in the [category list](#6-list-categories), both responses also have `warnings`, a list of messages:
+
+```json
+{
+  "warnings": [
+    "Category ID 99999 is not in the current category list. Kleinanzeigen probably ignored it, so the results may come from all categories. See GET /categories for valid IDs."
+  ]
+}
+```
+
+`warnings` is left out when there are none. If the category list can't be read, the search works as usual, without this warning. On `/inserate`, `warnings` can also hold messages about slow or failed pages; `warning_summary` counts only those.
+
 ##### `POST /inserate-by-url`
 
 ```json
@@ -542,7 +598,7 @@ This is the `/inserate` response. `/inserate-detailed` returns the listings unde
       "distance_km": null
     }
   ],
-  "unique_results": 75,
+  "unique_results": 80,
   "total_results": 120140,
   "time_taken": 12.358,
   "performance_metrics": {
@@ -625,6 +681,28 @@ Distributed under the MIT License. See `LICENSE` for more information.
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 ## Changelog
+
+### v0.3.0 (December 2026) — Category list and reliable multi-page searches
+
+#### New endpoint
+
+- **`GET /categories`** returns all Kleinanzeigen categories with ID, name, parent and path, so that clients can choose a valid `category_id`. The list is kept for 24 hours; `refresh=true` reads it again right away, for testing.
+
+#### New response field (non-breaking)
+
+- **`warnings`** on `GET /inserate` and `GET /inserate-detailed` now names a `category_id` that isn't in the category list. Until now, such a search returned results from all categories without a hint. The field is new on `GET /inserate-detailed`. The listings are the same as before.
+
+#### Changed
+
+- `performance_metrics.detail_phase_time` on `GET /inserate-detailed` is now measured directly, so it only contains the time for fetching the details.
+
+#### Fixed
+
+- The API no longer hangs until a restart when more than 20 Kleinanzeigen pages load at the same time. Further pages now wait until a browser context is free.
+- A search over several pages no longer hangs forever if it starts while other requests are loading 10 detail pages.
+- `POST /inserate-by-url` returns the right listings for all pages. With a search term or a location in the URL, the pages after the first were missing or came from an unrelated search.
+
+---
 
 ### v0.2.0 (December 2026) — Category filter for the search endpoints
 

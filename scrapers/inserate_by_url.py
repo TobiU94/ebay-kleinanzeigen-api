@@ -20,42 +20,44 @@ from utils.breadcrumb import TOTAL_RESULTS_SELECTOR, parse_breadcrumb
 from utils.browser import OptimizedPlaywrightManager
 from utils.performance import PerformanceTracker
 
+# Last path segment of a search: search term marker, category, location and radius,
+# each optional, then attributes, e.g. k0c216l14447r200+autos.marke_s:volkswagen
+_FILTER_SEGMENT = re.compile(r"(?=[kcl]\d)(k\d+)?(c\d+)?(l\d+)?(r\d+)?(\+.*)?")
+_PAGE_SEGMENT = re.compile(r"seite:\d+|s-seite:\d+")
+
 
 def inject_page(url: str, page_num: int) -> str:
     """
-    Strip any existing seite/s-seite segment and inject the requested page number.
+    Replace the page number in a search URL, placing it where the website does.
 
-    Category URLs: seite:N is inserted immediately before the filter segment
-    (the segment matching k?\\d*c\\d+), preserving any extra path components
-    (e.g. anzeige:angebote, preis::N) that appear before it:
-      /s-autos/anzeige:angebote/preis::15000/seite:2/c216+...
-    Generic search URLs (no filter segment): s-seite:N appended before the query string.
+    seite:N goes before the search term, or directly before the filter segment if
+    the path contains no term:
+      /s-pcs/seite:2/gaming-pc/k0c228
+      /s-autos/anzeige:angebote/preis::15000/seite:2/c216
+    Without a filter segment it goes to the end of the path. The "s-" in front of
+    the first segment belongs to the path, not to the segment: /s-gaming-pc/k0
+    becomes /s-seite:2/gaming-pc/k0.
     """
     from urllib.parse import unquote, urlparse, urlunparse
 
     parsed = urlparse(url)
-    path = unquote(parsed.path)
+    path = unquote(parsed.path).strip("/")
+    prefix = "s-" if path.startswith("s-") else ""
 
-    # Strip any existing page segment
     segments = [
         s
-        for s in path.strip("/").split("/")
-        if s and not re.match(r"^s-seite:\d+$", s) and not re.match(r"^seite:\d+$", s)
+        for s in path.removeprefix(prefix).split("/")
+        if s and not _PAGE_SEGMENT.fullmatch(s)
     ]
 
     if page_num > 1:
-        filter_idx = next(
-            (i for i, s in enumerate(segments) if re.match(r"^k?\d*c\d+", s)),
-            None,
-        )
-        if filter_idx is not None:
-            # Insert seite:N directly before the filter segment
-            segments.insert(filter_idx, f"seite:{page_num}")
-        else:
-            # Generic search: append s-seite:N before query string
-            segments.append(f"s-seite:{page_num}")
+        position = len(segments)
+        if segments and _FILTER_SEGMENT.fullmatch(segments[-1]):
+            has_term = segments[-1].startswith("k")
+            position = max(0, position - (2 if has_term else 1))
+        segments.insert(position, f"seite:{page_num}")
 
-    new_path = "/" + "/".join(segments)
+    new_path = f"/{prefix}{'/'.join(segments)}"
     return urlunparse(parsed._replace(path=new_path))
 
 

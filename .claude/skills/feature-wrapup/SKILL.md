@@ -19,7 +19,8 @@ $ARGUMENTS
 
 The input names the feature: a spec number or directory (`001`, `specs/001-search-category-filter`),
 or the pull request or branch of a bug fix. With no input, ask which feature; don't guess from the
-current branch. A bug fix has no spec directory: skip section A and use the pull request instead.
+current branch. A bug fix has no spec directory: skip section A and use the pull request and the reports in
+`.specify/bugs/<slug>/` instead.
 
 The owner may approve parts in advance ("open a docs PR if something shows up"). That covers only
 what they named. Deleting branches always needs approval of the concrete list.
