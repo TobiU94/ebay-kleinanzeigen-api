@@ -4,7 +4,7 @@ from typing import Annotated
 
 from fastapi import Query
 
-from utils.search_url import SortOrder
+from utils.search_url import OfferType, SortOrder
 
 CategoryId = Annotated[
     int | None,
@@ -27,6 +27,16 @@ Sort = Annotated[
             "`recommended` is the website's default order and the same as leaving "
             "it out. Top listings (`is_top_ad`) may come first and be older, "
             "whatever the order."
+        ),
+    ),
+]
+
+Offers = Annotated[
+    OfferType | None,
+    Query(
+        description=(
+            '`offers` leaves out wanted ads ("Gesuche"). Without it, the results '
+            "contain both offers and wanted ads."
         ),
     ),
 ]

@@ -73,17 +73,17 @@
 
 ### Tests for User Story 2 (write first)
 
-- [ ] T014 [P] [US2] Add tests in `tests/test_search_url.py` for `build_search_url` with `offer_type`, with the expected URLs written out in full: alone; together with `sort="newest"` and all other filters (the example in contracts/search-endpoints.md); together with `sort="newest"` without `max_price`; `None` gives the URL without the option (FR-003, FR-004, FR-006). Fails: unknown argument
-- [ ] T015 [P] [US2] Add tests in `tests/test_sort_and_offer_param.py` on both endpoints: `offers` reaches the scraper stub; without the option it gets `None`; each option works without the other; the OpenAPI document lists `offer_type` as optional with its allowed value (FR-001, FR-003, FR-004, FR-011). Fails: the parameter does not exist
-- [ ] T016 [US3] Add tests in `tests/test_sort_and_offer_param.py` on both endpoints: `wanted`, `Offers` and an empty value for `offer_type` give 422; the error is located at `offer_type` and names the allowed value; the scraper stub isn't called (FR-007, SC-005). Fails: the unknown parameter is ignored and the search runs
-- [ ] T017 [US2] Extend the test from T006 in `tests/test_sort_and_offer_param.py` with a case for both options together: every requested page has both (FR-005). Fails: unknown argument
-- [ ] T018 [US2] Add a test in `tests/test_sort_and_offer_param.py` on both endpoints: with both options and category `99999`, the options reach the scraper and the response has the category warning; with a known category, it has the same fields as without the options (FR-009, FR-010). Fails: the option doesn't reach the scraper
+- [X] T014 [P] [US2] Add tests in `tests/test_search_url.py` for `build_search_url` with `offer_type`, with the expected URLs written out in full: alone; together with `sort="newest"` and all other filters (the example in contracts/search-endpoints.md); together with `sort="newest"` without `max_price`; `None` gives the URL without the option (FR-003, FR-004, FR-006). Fails: unknown argument
+- [X] T015 [P] [US2] Add tests in `tests/test_sort_and_offer_param.py` on both endpoints: `offers` reaches the scraper stub; without the option it gets `None`; each option works without the other; the OpenAPI document lists `offer_type` as optional with its allowed value (FR-001, FR-003, FR-004, FR-011). Fails: the parameter does not exist
+- [X] T016 [US3] Add tests in `tests/test_sort_and_offer_param.py` on both endpoints: `wanted`, `Offers` and an empty value for `offer_type` give 422; the error is located at `offer_type` and names the allowed value; the scraper stub isn't called (FR-007, SC-005). Fails: the unknown parameter is ignored and the search runs
+- [X] T017 [US2] Extend the test from T006 in `tests/test_sort_and_offer_param.py` with a case for both options together: every requested page has both (FR-005). Fails: unknown argument
+- [X] T018 [US2] Add a test in `tests/test_sort_and_offer_param.py` on both endpoints: with both options and category `99999`, the options reach the scraper and the response has the category warning; with a known category, it has the same fields as without the options (FR-009, FR-010). Fails: the option doesn't reach the scraper
 
 ### Implementation for User Story 2
 
-- [ ] T019 [US2] In `utils/search_url.py`, define the type `OfferType` with the allowed value from data-model.md (`Request parameters.offer_type`) as a `Literal`, and Kleinanzeigen's parameter name and value as named constants. Add `offer_type: OfferType | None = None` to `build_search_url` (data-model.md, "Search URL"). T014 passes
-- [ ] T020 [US2] Pass `offer_type` through `ultra_optimized_scrape_inserate` and `UltraOptimizedScraper.ultra_optimized_scrape` to `build_search_url` in `scrapers/inserate_ultra_optimized.py`. T017 passes
-- [ ] T021 [US2] Declare the shared query parameter for `offer_type` in `routers/search_parameters.py`, using `OfferType` (data-model.md, `Request parameters.offer_type`), and add it to the endpoints in `routers/inserate_ultra.py` and `routers/inserate_detailed_ultra.py`. T015, T016 and T018 pass
+- [X] T019 [US2] In `utils/search_url.py`, define the type `OfferType` with the allowed value from data-model.md (`Request parameters.offer_type`) as a `Literal`, and Kleinanzeigen's parameter name and value as named constants. Add `offer_type: OfferType | None = None` to `build_search_url` (data-model.md, "Search URL"). T014 passes
+- [X] T020 [US2] Pass `offer_type` through `ultra_optimized_scrape_inserate` and `UltraOptimizedScraper.ultra_optimized_scrape` to `build_search_url` in `scrapers/inserate_ultra_optimized.py`. T017 passes
+- [X] T021 [US2] Declare the shared query parameter for `offer_type` in `routers/search_parameters.py`, using `OfferType` (data-model.md, `Request parameters.offer_type`), and add it to the endpoints in `routers/inserate_ultra.py` and `routers/inserate_detailed_ultra.py`. T015, T016 and T018 pass
 
 ### Live check for User Story 2
 

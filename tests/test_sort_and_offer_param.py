@@ -82,10 +82,86 @@ def test_unsupported_sort_is_rejected(client, monkeypatch, path, router, value):
     assert calls == []
 
 
+@on_every_search_endpoint
+@pytest.mark.parametrize(
+    ("params", "sort", "offer_type"),
+    [
+        pytest.param({}, None, None, id="neither"),
+        pytest.param({"offer_type": "offers"}, None, "offers", id="offers"),
+        pytest.param({"sort": "newest"}, "newest", None, id="sort"),
+        pytest.param(
+            {"sort": "newest", "offer_type": "offers"}, "newest", "offers", id="both"
+        ),
+    ],
+)
+def test_offer_type_and_sort_are_independent(
+    client, monkeypatch, path, router, params, sort, offer_type
+):
+    calls = stub_search(monkeypatch, router)
+
+    response = client.get(path, params=params)
+
+    assert response.status_code == 200
+    assert [(call["sort"], call["offer_type"]) for call in calls] == [
+        (sort, offer_type)
+    ]
+
+
+@on_every_search_endpoint
+def test_api_docs_describe_offer_type(client, path, router):
+    offer_type = _documented_parameter(client, path, "offer_type")
+
+    assert offer_type["required"] is False
+    assert offer_type["schema"]["anyOf"][0]["const"] == "offers"
+    assert "wanted ads" in offer_type["description"]
+
+
+@on_every_search_endpoint
+@pytest.mark.parametrize("value", ["wanted", "Offers", ""])
+def test_unsupported_offer_type_is_rejected(client, monkeypatch, path, router, value):
+    calls = stub_search(monkeypatch, router)
+
+    response = client.get(path, params={"offer_type": value})
+
+    _assert_rejected(response, "offer_type", ["offers"])
+    assert calls == []
+
+
+@on_every_search_endpoint
+def test_unknown_category_still_gives_a_warning(client, monkeypatch, path, router):
+    calls = stub_search(monkeypatch, router)
+    options = {"sort": "newest", "offer_type": "offers"}
+
+    response = client.get(path, params={"category_id": 99999, **options})
+
+    [call] = calls
+    assert {name: call[name] for name in options} == options
+    [warning] = response.json()["warnings"]
+    assert "99999" in warning
+
+
+@on_every_search_endpoint
+def test_options_do_not_change_the_response_fields(client, monkeypatch, path, router):
+    calls = stub_search(monkeypatch, router)
+    search = {"category_id": 228}
+    options = {"sort": "newest", "offer_type": "offers"}
+
+    without_options = client.get(path, params=search).json()
+    with_options = client.get(path, params=search | options).json()
+
+    assert calls[1]["offer_type"] == "offers"
+    assert with_options.keys() == without_options.keys()
+
+
 @pytest.mark.parametrize(
     ("options", "expected_parameters"),
     [
         pytest.param({"sort": "newest"}, "sortingField=SORTING_DATE", id="sort"),
+        pytest.param(
+            {"sort": "newest", "offer_type": "offers"},
+            "sortingField=SORTING_DATE&adType=OFFER",
+            id="both",
+        ),
     ],
 )
 async def test_options_and_filters_apply_to_every_page(
