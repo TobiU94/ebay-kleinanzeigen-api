@@ -32,7 +32,7 @@ from utils.error_handling import (
     error_handling_context,
 )
 from utils.performance import PageMetrics, PerformanceTracker
-from utils.search_url import build_search_url
+from utils.search_url import OfferType, SortOrder, build_search_url
 
 
 def _page_has_old_listings(results: list, min_publish_date: datetime) -> bool:
@@ -566,6 +566,8 @@ class UltraOptimizedScraper:
         page_count: int = 1,
         min_publish_date: datetime = None,
         category_id: int | None = None,
+        sort: SortOrder | None = None,
+        offer_type: OfferType | None = None,
     ) -> dict[str, Any]:
         """
         Ultra-optimized multi-page scraping with all performance enhancements.
@@ -600,6 +602,8 @@ class UltraOptimizedScraper:
                     max_price=max_price,
                     page=page_num,
                     category_id=category_id,
+                    sort=sort,
+                    offer_type=offer_type,
                 )
                 return await self.ultra_optimized_fetch_page(
                     url,
@@ -810,6 +814,8 @@ async def ultra_optimized_scrape_inserate(
     page_count: int = 1,
     min_publish_date: datetime = None,
     category_id: int | None = None,
+    sort: SortOrder | None = None,
+    offer_type: OfferType | None = None,
 ) -> dict[str, Any]:
     """
     Direct function for ultra-optimized scraping.
@@ -834,6 +840,8 @@ async def ultra_optimized_scrape_inserate(
             page_count=page_count,
             min_publish_date=min_publish_date,
             category_id=category_id,
+            sort=sort,
+            offer_type=offer_type,
         )
     finally:
         await scraper.cleanup()

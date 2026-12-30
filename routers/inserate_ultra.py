@@ -10,7 +10,7 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, Query, Request
 
 from routers.category_check import unknown_category_warning
-from routers.search_parameters import CategoryId
+from routers.search_parameters import CategoryId, Offers, Sort
 from schemas import ErrorResponse, SearchResponse
 from scrapers.inserate_ultra_optimized import ultra_optimized_scrape_inserate
 
@@ -44,6 +44,8 @@ async def get_inserate_ultra_optimized(
         description="Stop fetching once listings published before this datetime (inclusive, format: YYYY-MM-DDTHH:MM:SS)",
     ),
     category_id: CategoryId = None,
+    sort: Sort = None,
+    offer_type: Offers = None,
 ) -> dict[str, Any]:
     """
     Fetch listings based on search criteria.
@@ -72,6 +74,8 @@ async def get_inserate_ultra_optimized(
             page_count=page_count,
             min_publish_date=min_publish_date,
             category_id=category_id,
+            sort=sort,
+            offer_type=offer_type,
         )
 
         # Clean up response - remove excessive metrics for production
