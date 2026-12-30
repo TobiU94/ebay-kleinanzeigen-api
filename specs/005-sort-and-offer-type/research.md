@@ -68,3 +68,11 @@ A test that "newest" works therefore needs a search like "golf" in cars, where t
 **Rationale**: This meets FR-002 by design. `sortingField=RECOMMENDED` gave the same order live (R2), so sending it has no benefit.
 
 **Alternatives considered**: sending `sortingField=RECOMMENDED`; it would make two URLs for the same search.
+
+## R6. Are all top listings marked with `is_top_ad`?
+
+**Finding**: No, not in cars. On 2026-12-30, the "golf" search with `sort=newest` (category 216, Weilburg, 50 km) had two top listings at the start. A dealer's listing had `topAd: false` in the page data, but `appliedFeatures: ["TOP_AD"]` and no date on its card. The API reads only `topAd`, so it returned `is_top_ad: false`. In the PC search, both fields agreed.
+
+**Decision**: Not fixed in this feature. The bug existed before, and fixing it changes the response of existing searches (FR-006). It belongs on its own `feature/fix-<slug>` branch.
+
+**Effect**: The order from Kleinanzeigen is right, but clients can't recognise such a listing as a top listing. With `min_publish_date`, an old one on the first page can also end the paging too early. The live test leaves out the first two places of car searches instead of relying on `is_top_ad`.
