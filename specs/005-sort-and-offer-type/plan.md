@@ -112,7 +112,7 @@ Each step ends in a tested state. In code steps, tests come first.
 - Define `sort` and `offer_type` once in `routers/search_parameters.py`; both endpoints pass them through the scraper to the URL builder.
 - Tests, on both endpoints:
   - Values reach the scraper; leaving them out changes nothing (FR-001, FR-003, FR-006).
-  - Unsupported, empty and differently capitalised values give 422 with the allowed values, and the scraper isn't called (FR-007).
+  - Unsupported, empty and differently capitalised values give 422 with the allowed values, and the scraper isn't called (FR-007). These tests are written before the parameters exist (constitution I).
   - With several pages, every requested URL has both options (FR-005).
   - `min_publish_date` still works together with both, on `GET /inserate` (FR-004).
   - Listings keep the order the page has them in, across pages and on `/inserate-detailed`, and top listings stay in place and marked (FR-002, FR-008).
@@ -123,7 +123,7 @@ Each step ends in a tested state. In code steps, tests come first.
 
 ### Step 3: Check against the live site
 
-- `tests/test_sort_and_offer_live.py`: SC-001 to SC-004, with pauses between requests.
+- `tests/test_sort_and_offer_live.py`: SC-001 to SC-004, with pauses between requests, and one check of `GET /inserate-detailed`.
 - Run [quickstart.md](quickstart.md) once by hand and record date, URLs and results in research.md.
 
 **Done when**: live tests pass and the results are recorded.

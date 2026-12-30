@@ -27,7 +27,7 @@ By hand, wait a few seconds between requests and send the ones being compared di
 | 1 | `GET /inserate?query=golf&category_id=216&location=Weilburg&radius=50`, without and with `sort=newest` | The order differs. With `newest`, `published_at` descends, apart from listings with `is_top_ad`. If the order is the same, use another search. | SC-001 |
 | 2 | PC search with `sort=newest&page_count=2` | `published_at` descends across both pages, apart from top listings. | SC-001 |
 | 3 | PC search, without and with `offer_type=offers` | `total_results` is lower with the option and matches the website (section 3). | SC-002 |
-| 4 | `POST /inserate-by-url` with the website's wanted-ads URL (section 3), then a search without and with `offer_type=offers` that contained one of these listings | The wanted ad is gone with the option. | SC-003 |
+| 4 | Take a listing from the website's wanted-ads URL (section 3) with `POST /inserate-by-url`. Search for its exact title in category 228, without and with `offer_type=offers`. | Without the option, the wanted ad is in the results; with it, it's gone. If the title search doesn't find the ad, use the next one from the list. | SC-003 |
 | 5 | PC search without `max_price`, with both options | Has listings with an empty `price`, if the website shows any. | Story 2, scenario 5 |
 | 6 | PC search with `category_id=99999` and both options | `200` with the warning about the category. | SC-004 |
 | 7 | `sort=cheapest`, `sort=`, `offer_type=wanted` | `422` with the allowed values. | SC-005 |

@@ -10,6 +10,16 @@
 
 **Requested by**: DealHunter, `specs/006-category-search/spec.md` in the `dealhunter.ai` repository (story 4, FR-009, FR-012 and FR-013). It uses `GET /inserate` only.
 
+## Clarifications
+
+### Session 2026-12-30
+
+- Q: Do top listings stay in the results when `min_publish_date` is used? → A: Only if they are new enough. The date filter removes older ones, as today.
+- Q: Does paging stop right at the first page with an older listing? → A: Only on the first requested page. Later pages are loaded in groups, as today, so a few more can be requested.
+- Q: How is it proven that wanted ads are removed? → A: A wanted ad from the website's own list is searched by its title, without and with the option.
+- Q: Are both endpoints checked on the live site? → A: Yes, `GET /inserate-detailed` with one automated check.
+- Q: What are the parameters called? → A: `sort` and `offer_type`.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - See the newest listings first (Priority: P1)
@@ -69,10 +79,10 @@ A client sends a value the API doesn't support, for example "cheapest". It gets 
 - **Neither option is used**: The requested Kleinanzeigen URLs and the response are exactly the same as before this feature.
 - **Empty value or different capitalisation** (`Newest`): Rejected like any other unsupported value.
 - **Imprecise dates**: Kleinanzeigen shows the minute for listings from today and yesterday, and only the day for older ones. Listings with the same published time have no order that can be checked. A listing without a date can't be checked either.
-- **Top listings**: They can be older than the listings after them. The order therefore only applies to the other listings. The API doesn't move or remove them.
+- **Top listings**: They can be older than the listings after them. The order therefore only applies to the other listings. The API doesn't move them, and only `min_publish_date` removes them.
 - **A listing appears while several pages are being loaded**: Listings can move to the next page and turn up twice. As today, each listing is returned once per request. A client that loads the pages in separate requests has to remove repeats itself, as DealHunter does.
 - **Results over several pages end early**: Both options also apply to the last page; there is no difference from a search without them.
-- **"Newest" with `min_publish_date`** (`GET /inserate` only): Paging stops at the first page with an older listing, as today. With "newest", later pages then have no newer listings. In the default order they can, so the documentation recommends "newest" for this.
+- **"Newest" with `min_publish_date`** (`GET /inserate` only): Listings older than the date are removed, including top listings, as today. If the first requested page has an older listing that isn't a top listing, no more pages are requested. The pages after it are loaded in groups of up to 8, so the rest of a group is still requested when one of its pages has an older listing. With "newest", later pages then have no newer listings. In the default order they can, so the documentation recommends "newest" for this.
 - **Details of a listing can't be fetched** (`GET /inserate-detailed`): The listing is left out, as today. The order of the others doesn't change.
 - **No results**: An empty result with either option is a normal response, not an error.
 
@@ -87,7 +97,7 @@ A client sends a value the API doesn't support, for example "cheapest". It gets 
 - **FR-005**: With several pages, both options MUST apply to every requested page.
 - **FR-006**: Without the new options, the requested Kleinanzeigen URLs and the responses MUST stay exactly as they are today.
 - **FR-007**: An unsupported value for either option MUST be rejected with status 422 before anything is requested from Kleinanzeigen. The error MUST name the allowed values.
-- **FR-008**: Top listings MUST stay in the results where Kleinanzeigen puts them, whatever the sort order, and MUST stay marked with `is_top_ad`.
+- **FR-008**: Top listings MUST stay in the results where Kleinanzeigen puts them, whatever the sort order, and MUST stay marked with `is_top_ad`. The only exception is `min_publish_date`, which removes them if they are older, as today.
 - **FR-009**: The response format MUST NOT change.
 - **FR-010**: The warning about an unknown `category_id` MUST still appear when either or both options are used.
 - **FR-011**: The API docs and the README MUST describe both options with their allowed values and the behaviour without them. They MUST say that top listings may come first whatever the sort order. The README MUST have a changelog entry.
@@ -113,6 +123,6 @@ SC-001 to SC-004 are checked on the live site. The date, the compared URLs and t
 - **Older versions ignore the options**: Versions before this feature accept unknown parameters without an error and return the unfiltered search. Clients have to pin a version that has them.
 - **Sorting doesn't change the total**: A check of the sort order therefore has to compare the order of the listings, not the number of results. For the offer type, the total is the right check.
 - **`min_publish_date` exists only on `GET /inserate`**: The description lists it among the filters of both endpoints. This feature doesn't add it to `GET /inserate-detailed`.
-- **Parameter names**: They are decided in the plan and are the same on both endpoints.
+- **Parameter names**: `sort` and `offer_type`, the same on both endpoints.
 - **Wanted ads aren't marked in the response**: The response has no field for the offer type, and because the format doesn't change, this feature doesn't add one.
 - **Out of scope**: sorting by price, wanted ads only, private or commercial sellers, shipping filters, category attributes, `POST /inserate-by-url`, and changes to `min_publish_date`. `POST /convert-url` also stays as it is.
