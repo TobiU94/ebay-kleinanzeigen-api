@@ -7,27 +7,21 @@ Run with:
 """
 
 import asyncio
-from datetime import UTC, datetime
 from types import SimpleNamespace
 from typing import Any
 
 import pytest
 from fastapi import HTTPException
-from fastapi.testclient import TestClient
+from search_endpoints import (
+    CategoryDirectoryStub,
+    on_every_search_endpoint,
+    stub_search,
+)
 
 import routers.inserate_detailed_ultra as detailed_router
 import routers.inserate_ultra as inserate_router
-from main import app
 from scrapers.inserate_ultra_optimized import ultra_optimized_scrape_inserate
 from utils.category_directory import CategoryList
-from utils.category_list import Category, CategoryListUnavailable
-
-ENDPOINTS = [
-    pytest.param("/inserate", inserate_router, id="inserate"),
-    pytest.param("/inserate-detailed", detailed_router, id="inserate-detailed"),
-]
-on_every_search_endpoint = pytest.mark.parametrize(("path", "router"), ENDPOINTS)
-
 
 UNKNOWN_CATEGORY_WARNING = (
     "Category ID 99999 is not in the current category list. Kleinanzeigen probably "
@@ -36,66 +30,16 @@ UNKNOWN_CATEGORY_WARNING = (
 )
 
 
-class CategoryDirectoryStub:
-    """Knows only category 228; counts how often it is asked."""
-
-    def __init__(self) -> None:
-        self.requests = 0
-        self.available = True
-
-    async def get(self) -> CategoryList:
-        self.requests += 1
-        if not self.available:
-            raise CategoryListUnavailable("HTTP 403")
-        return CategoryList(
-            read_at=datetime(2026, 12, 27, tzinfo=UTC),
-            categories=[Category(228, "PCs", 161, "Elektronik > PCs")],
-        )
-
-
-@pytest.fixture
-def directory() -> CategoryDirectoryStub:
-    return CategoryDirectoryStub()
-
-
-@pytest.fixture
-def client(
-    monkeypatch: pytest.MonkeyPatch, directory: CategoryDirectoryStub
-) -> TestClient:
-    """The real app with a stand-in browser manager; scrapers are stubbed."""
-    monkeypatch.setattr(app.state, "browser_manager", object(), raising=False)
-    monkeypatch.setattr(app.state, "category_directory", directory, raising=False)
-    return TestClient(app)
-
-
 def _request(directory: object) -> SimpleNamespace:
     """A request for calling an endpoint directly, without HTTP."""
     state = SimpleNamespace(browser_manager=object(), category_directory=directory)
     return SimpleNamespace(app=SimpleNamespace(state=state))
 
 
-def _stub_search(monkeypatch: pytest.MonkeyPatch, router) -> list[dict[str, Any]]:
-    """Replace the router's search scraper and record the arguments of each call."""
-    calls: list[dict[str, Any]] = []
-
-    async def search_stub(**kwargs: Any) -> dict[str, Any]:
-        calls.append(kwargs)
-        return {
-            "success": True,
-            "results": [],
-            "unique_results": 0,
-            "time_taken": 0.1,
-            "performance_metrics": {},
-        }
-
-    monkeypatch.setattr(router, "ultra_optimized_scrape_inserate", search_stub)
-    return calls
-
-
 @on_every_search_endpoint
 @pytest.mark.parametrize("category_id", [228, 99999])
 def test_category_reaches_the_scraper(client, monkeypatch, path, router, category_id):
-    calls = _stub_search(monkeypatch, router)
+    calls = stub_search(monkeypatch, router)
 
     response = client.get(path, params={"category_id": category_id})
 
@@ -105,7 +49,7 @@ def test_category_reaches_the_scraper(client, monkeypatch, path, router, categor
 
 @on_every_search_endpoint
 def test_category_is_optional(client, monkeypatch, path, router):
-    calls = _stub_search(monkeypatch, router)
+    calls = stub_search(monkeypatch, router)
 
     response = client.get(path, params={"query": "Gaming PC"})
 
@@ -116,7 +60,7 @@ def test_category_is_optional(client, monkeypatch, path, router):
 @on_every_search_endpoint
 @pytest.mark.parametrize("value", ["abc", "0", "-5"])
 def test_malformed_category_is_rejected(client, monkeypatch, path, router, value):
-    calls = _stub_search(monkeypatch, router)
+    calls = stub_search(monkeypatch, router)
 
     response = client.get(path, params={"category_id": value})
 
@@ -255,7 +199,7 @@ async def test_unknown_category_gives_a_warning_and_the_same_listings(
 
 @on_every_search_endpoint
 def test_warning_is_part_of_the_http_response(client, monkeypatch, path, router):
-    _stub_search(monkeypatch, router)
+    stub_search(monkeypatch, router)
 
     response = client.get(path, params={"category_id": 99999})
 
@@ -264,7 +208,7 @@ def test_warning_is_part_of_the_http_response(client, monkeypatch, path, router)
 
 @on_every_search_endpoint
 def test_known_category_gives_no_warning(client, monkeypatch, path, router):
-    _stub_search(monkeypatch, router)
+    stub_search(monkeypatch, router)
 
     response = client.get(path, params={"category_id": 228})
 
@@ -276,7 +220,7 @@ def test_known_category_gives_no_warning(client, monkeypatch, path, router):
 def test_search_without_category_does_not_read_the_list(
     client, monkeypatch, directory, path, router
 ):
-    _stub_search(monkeypatch, router)
+    stub_search(monkeypatch, router)
 
     response = client.get(path)
 
@@ -288,7 +232,7 @@ def test_search_without_category_does_not_read_the_list(
 def test_search_works_without_a_category_list(
     client, monkeypatch, directory, path, router
 ):
-    _stub_search(monkeypatch, router)
+    stub_search(monkeypatch, router)
     directory.available = False
 
     response = client.get(path, params={"category_id": 99999})

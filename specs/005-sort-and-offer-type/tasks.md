@@ -21,7 +21,7 @@
 
 **Purpose**: Confirm a clean starting point. No new dependencies are needed.
 
-- [ ] T001 Run `uv run pytest -q` and `uv run pre-commit run --all-files` with the configuration in `pyproject.toml` and `.pre-commit-config.yaml`; both must pass before any code changes. Run pre-commit in a clone inside the container, not in the mounted folder (`CLAUDE.md`, "Running things")
+- [X] T001 Run `uv run pytest -q` and `uv run pre-commit run --all-files` with the configuration in `pyproject.toml` and `.pre-commit-config.yaml`; both must pass before any code changes. Run pre-commit in a clone inside the container, not in the mounted folder (`CLAUDE.md`, "Running things")
 
 ---
 
@@ -29,7 +29,7 @@
 
 **Purpose**: Share the test helpers of the category tests, so the new tests don't copy them (constitution IV).
 
-- [ ] T002 Move the helpers out of `tests/test_category_param.py` without changing any test's behaviour: `ENDPOINTS`, `on_every_search_endpoint`, `CategoryDirectoryStub` and `_stub_search` (renamed `stub_search`) into a new module `tests/search_endpoints.py`, and the fixtures `directory` and `client` into `tests/conftest.py`. All existing tests pass
+- [X] T002 Move the helpers out of `tests/test_category_param.py` without changing any test's behaviour: `ENDPOINTS`, `on_every_search_endpoint`, `CategoryDirectoryStub` and `_stub_search` (renamed `stub_search`) into a new module `tests/search_endpoints.py`, and the fixtures `directory` and `client` into `tests/conftest.py`. All existing tests pass
 
 **Checkpoint**: All offline tests pass; no application code has changed.
 
