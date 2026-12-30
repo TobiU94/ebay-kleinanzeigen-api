@@ -1,7 +1,7 @@
 """Stubs for tests that run on both search endpoints without a browser."""
 
 from datetime import UTC, datetime
-from types import ModuleType
+from types import ModuleType, SimpleNamespace
 from typing import Any
 
 import pytest
@@ -53,3 +53,9 @@ def stub_search(
 
     monkeypatch.setattr(router, "ultra_optimized_scrape_inserate", search_stub)
     return calls
+
+
+def fake_request(directory: object) -> SimpleNamespace:
+    """A request for calling an endpoint directly, without HTTP."""
+    state = SimpleNamespace(browser_manager=object(), category_directory=directory)
+    return SimpleNamespace(app=SimpleNamespace(state=state))

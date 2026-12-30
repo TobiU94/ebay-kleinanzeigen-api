@@ -7,13 +7,13 @@ Run with:
 """
 
 import asyncio
-from types import SimpleNamespace
 from typing import Any
 
 import pytest
 from fastapi import HTTPException
 from search_endpoints import (
     CategoryDirectoryStub,
+    fake_request,
     on_every_search_endpoint,
     stub_search,
 )
@@ -28,12 +28,6 @@ UNKNOWN_CATEGORY_WARNING = (
     "ignored it, so the results may come from all categories. See GET /categories "
     "for valid IDs."
 )
-
-
-def _request(directory: object) -> SimpleNamespace:
-    """A request for calling an endpoint directly, without HTTP."""
-    state = SimpleNamespace(browser_manager=object(), category_directory=directory)
-    return SimpleNamespace(app=SimpleNamespace(state=state))
 
 
 @on_every_search_endpoint
@@ -113,7 +107,7 @@ async def test_failed_listing_details_are_logged(monkeypatch, caplog):
 
     # Called directly: test_response_schema.py covers the full response shape.
     body = await detailed_router.get_inserate_with_details(
-        _request(CategoryDirectoryStub()),
+        fake_request(CategoryDirectoryStub()),
         page=1,
         page_count=1,
         max_concurrent_details=5,
@@ -154,14 +148,14 @@ async def _search_directly(
     """Call the search endpoint without HTTP, so its tasks stay observable."""
     if router is detailed_router:
         return await router.get_inserate_with_details(
-            _request(directory),
+            fake_request(directory),
             page=1,
             page_count=1,
             max_concurrent_details=5,
             category_id=category_id,
         )
     return await router.get_inserate_ultra_optimized(
-        _request(directory), page=1, page_count=1, category_id=category_id
+        fake_request(directory), page=1, page_count=1, category_id=category_id
     )
 
 
