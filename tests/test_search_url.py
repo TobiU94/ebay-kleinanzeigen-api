@@ -139,3 +139,85 @@ def test_build_search_url_combines_category_with_other_filters(filters, expected
     url = build_search_url(**(NO_FILTERS | filters | {"category_id": 228}))
 
     assert url == expected_url
+
+
+ALL_OTHER_FILTERS = {
+    "query": "Gaming PC",
+    "location": "Weilburg",
+    "radius": 200,
+    "min_price": 100,
+    "max_price": 600,
+    "page": 2,
+    "category_id": 228,
+}
+URL_WITH_ALL_OTHER_FILTERS = (
+    f"{BASE}/s-preis:100:600/s-seite:2/c228"
+    "?keywords=Gaming+PC&locationStr=Weilburg&radius=200"
+)
+
+
+@pytest.mark.parametrize(
+    ("filters", "expected_url"),
+    [
+        pytest.param({}, f"{BASE}/s-seite:1?sortingField=SORTING_DATE", id="alone"),
+        pytest.param(
+            ALL_OTHER_FILTERS,
+            f"{URL_WITH_ALL_OTHER_FILTERS}&sortingField=SORTING_DATE",
+            id="all other filters",
+        ),
+    ],
+)
+def test_build_search_url_sorts_by_newest(filters, expected_url):
+    url = build_search_url(**(NO_FILTERS | filters | {"sort": "newest"}))
+
+    assert url == expected_url
+
+
+@pytest.mark.parametrize("sort", ["recommended", None])
+def test_build_search_url_leaves_out_the_default_order(sort):
+    url = build_search_url(**(NO_FILTERS | ALL_OTHER_FILTERS | {"sort": sort}))
+
+    assert url == URL_WITH_ALL_OTHER_FILTERS
+
+
+@pytest.mark.parametrize(
+    ("filters", "expected_url"),
+    [
+        pytest.param({}, f"{BASE}/s-seite:1?adType=OFFER", id="alone"),
+        pytest.param(
+            ALL_OTHER_FILTERS | {"sort": "newest"},
+            f"{URL_WITH_ALL_OTHER_FILTERS}&sortingField=SORTING_DATE&adType=OFFER",
+            id="all other filters",
+        ),
+        pytest.param(
+            {
+                "query": "Gaming PC",
+                "location": "Weilburg",
+                "radius": 200,
+                "category_id": 228,
+                "sort": "newest",
+            },
+            f"{BASE}/s-seite:1/c228?keywords=Gaming+PC&locationStr=Weilburg"
+            "&radius=200&sortingField=SORTING_DATE&adType=OFFER",
+            id="without a maximum price",
+        ),
+    ],
+)
+def test_build_search_url_limits_to_offers(filters, expected_url):
+    url = build_search_url(**(NO_FILTERS | filters | {"offer_type": "offers"}))
+
+    assert url == expected_url
+
+
+def test_build_search_url_limits_to_wanted_ads():
+    url = build_search_url(
+        **(NO_FILTERS | ALL_OTHER_FILTERS | {"offer_type": "wanted"})
+    )
+
+    assert url == f"{URL_WITH_ALL_OTHER_FILTERS}&adType=WANTED"
+
+
+def test_build_search_url_without_offer_type():
+    url = build_search_url(**(NO_FILTERS | ALL_OTHER_FILTERS | {"offer_type": None}))
+
+    assert url == URL_WITH_ALL_OTHER_FILTERS

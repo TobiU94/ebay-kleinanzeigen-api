@@ -11,7 +11,7 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, Query, Request
 
 from routers.category_check import unknown_category_warning
-from routers.search_parameters import CategoryId
+from routers.search_parameters import CategoryId, Offers, Sort
 from schemas import DetailedSearchResponse, ErrorResponse
 from scrapers.inserat import get_inserate_details_optimized
 from scrapers.inserate_ultra_optimized import ultra_optimized_scrape_inserate
@@ -48,6 +48,8 @@ async def get_inserate_with_details(
         5, ge=1, le=10, description="Maximum concurrent detail fetches"
     ),
     category_id: CategoryId = None,
+    sort: Sort = None,
+    offer_type: Offers = None,
 ) -> dict[str, Any]:
     """
     Fetch listings with detailed information in a single request.
@@ -77,6 +79,8 @@ async def get_inserate_with_details(
             page=page,
             page_count=page_count,
             category_id=category_id,
+            sort=sort,
+            offer_type=offer_type,
         )
 
         if not listings_result.get("success", False):

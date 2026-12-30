@@ -41,7 +41,7 @@ The rules for all work are in [`.specify/memory/constitution.md`](.specify/memor
   report Kleinanzeigen's hit count as `total_results` (from the page breadcrumb).
 - `utils/search_url.py` builds the Kleinanzeigen URL for both structured searches; a new filter goes
   there. Parameters both search endpoints share are declared once in `routers/search_parameters.py`
-  (so far `category_id`).
+  (`category_id`, `sort` and `offer_type`).
 - `GET /categories` is `routers/categories.py`. `scrapers/category_overview.py` reads the overview
   page, `utils/category_list.py` builds the list and rejects an incomplete one, and
   `utils/category_directory.py` keeps it for 24 hours (one instance in `app.state`, created in
