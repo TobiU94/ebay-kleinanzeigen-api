@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-30
 
-**Status**: Draft (planned for v0.4.0)
+**Status**: Implemented (PR #35; merged 2026-12-30)
 
 **Input**: User description: "Sort order and offer type for the search endpoints. As a client that checks the same search regularly, I want to ask for the newest listings first and for offers only, so that the first result page contains new offers and no wanted ads ("Suche ..."). On GET /inserate and GET /inserate-detailed: an optional sort order with the values "recommended" and "newest", and an optional offer type with the value "offers", which leaves out wanted ads."
 

@@ -101,7 +101,7 @@
 
 **Goal**: An unsupported value is rejected with the allowed values, before anything is requested from Kleinanzeigen.
 
-**Independent Test**: `sort=cheapest` and `offer_type=wanted` give 422 with the allowed values (quickstart check 7).
+**Independent Test**: `sort=cheapest` and `offer_type=all` give 422 with the allowed values (quickstart check 7).
 
 This phase has no tasks of its own. The `Literal` types from T009 and T019 reject wrong values as soon as the parameters exist, so the tests have to come before them (constitution I). They are T005 in Phase 3 and T016 in Phase 4.
 
