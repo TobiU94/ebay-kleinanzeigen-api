@@ -84,3 +84,18 @@ A test that "newest" works therefore needs a search like "golf" in cars, where t
 **Decision**: Not fixed in this feature, for the same reasons as R6. It affects any search that returns listings without a photo.
 
 **Effect**: None on `sort` and `offer_type`. The live test skips wanted ads without a title, because it searches for the title.
+
+## R8. Validation of the finished feature
+
+Quickstart checks through the API on 2026-12-30, from 02:53 UTC. "Newest first" leaves out top listings; for "golf" the first two places are left out instead (R6). The URLs are those in [quickstart.md](quickstart.md).
+
+| # | Result |
+|---|---|
+| 1 | "golf": not newest first by default, newest first with `sort=newest` (25 listings with a date) |
+| 2 | PC search, two pages: newest first across both (50 listings with a date) |
+| 3 | `offer_type=offers`: 2,628; website: 2,628; without the option: 2,663 |
+| 4 | Automated check: the wanted ad "suche gaming pc budget 500-600" is found by its title without the option and is gone with it |
+| 5 | Without `max_price`, both options: 5,567 results, newest first, 2 of the 27 listings on page 1 without a price |
+| 6 | Category `99999` with both options: 27 listings and the warning |
+| 7 | `sort=cheapest`, `sort=` and `offer_type=wanted`: 422 with the allowed values, on both endpoints |
+| 8 | `GET /inserate-detailed`: PC search with both options 2,628 results, newest first; "golf" newest first |

@@ -113,8 +113,8 @@ This phase has no tasks of its own. The `Literal` types from T009 and T019 rejec
 
 - [X] T024 [P] Update `README.md`: `sort` and `offer_type` in the parameter list of `GET /inserate` (the list for `GET /inserate-detailed` refers to it), with allowed values, the behaviour without them, and that top listings may come first and be older; an example with both; the recommendation to use `sort=newest` with `min_publish_date`; a changelog entry for v0.4.0 (FR-011)
 - [X] T025 [P] Update the code map in `CLAUDE.md`: `routers/search_parameters.py` now declares `category_id`, `sort` and `offer_type`
-- [ ] T026 Go through `specs/005-sort-and-offer-type/quickstart.md` once by hand, including the comparison with the website, and record date, URLs and results in `specs/005-sort-and-offer-type/research.md` as R8
-- [ ] T027 Run `uv run pytest -q` in the devcontainer and `uv run pre-commit run --all-files` in a clone that has the changes, as in T001. Check that no test in `tests/test_search_url.py` that existed before this feature was changed (FR-006, SC-006)
+- [X] T026 Go through `specs/005-sort-and-offer-type/quickstart.md` once by hand, including the comparison with the website, and record date, URLs and results in `specs/005-sort-and-offer-type/research.md` as R8
+- [X] T027 Run `uv run pytest -q` in the devcontainer and `uv run pre-commit run --all-files` in a clone that has the changes, as in T001. Check that no test in `tests/test_search_url.py` that existed before this feature was changed (FR-006, SC-006)
 
 ---
 
