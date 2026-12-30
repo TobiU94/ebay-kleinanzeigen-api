@@ -22,6 +22,7 @@ pytestmark = pytest.mark.integration
 
 PCS = 228
 CARS = 216
+UNKNOWN_CATEGORY = 99999
 
 PC_SEARCH = {
     "query": "Gaming PC",
@@ -30,6 +31,14 @@ PC_SEARCH = {
     "radius": 200,
     "max_price": 600,
 }
+BOTH_OPTIONS = {"sort": "newest", "offer_type": "offers"}
+# The PC search on the website, limited to offers and to wanted ads
+WEBSITE_OFFERS, WEBSITE_WANTED_ADS = (
+    f"https://www.kleinanzeigen.de/s-pcs/weilburg/anzeige:{offer_type}"
+    "/preis::600/gaming-pc/k0c228l14447r200"
+    for offer_type in ("angebote", "gesuche")
+)
+MAX_WANTED_ADS_TRIED = 5
 # The default order of cars is not by date, unlike that of many other searches
 # (research.md, R2).
 CAR_SEARCHES = [
@@ -40,6 +49,16 @@ CAR_SEARCHES = [
 # is_top_ad is missing on some of them (research.md, R6), so they are left out
 # by their place.
 TOP_LISTING_PLACES = 2
+
+
+@pytest.fixture(scope="module")
+def get_from_website(live_request) -> Callable[[str], dict[str, Any]]:
+    """Read a search from its website URL, which the API passes on unchanged."""
+
+    def _get_from_website(url: str) -> dict[str, Any]:
+        return live_request("POST", "/inserate-by-url", json={"url": url})
+
+    return _get_from_website
 
 
 def _repeat_once(check: Callable[[], None]) -> None:
@@ -95,5 +114,58 @@ def test_newest_first_changes_the_order(get):
 
     def check() -> None:
         assert any(order_changes(search) for search in CAR_SEARCHES)
+
+    _repeat_once(check)
+
+
+def test_offers_have_the_total_of_the_website(get, get_from_website):
+    def check() -> None:
+        offers = get("/inserate", **PC_SEARCH, offer_type="offers")
+        website = get_from_website(WEBSITE_OFFERS)
+        everything = get("/inserate", **PC_SEARCH)
+
+        assert offers["total_results"] == website["total_results"]
+        assert offers["total_results"] < everything["total_results"]
+
+    _repeat_once(check)
+
+
+def test_offers_leave_out_a_wanted_ad(get, get_from_website):
+    # Listings without a photo have no title in the response (research.md, R7).
+    wanted_ads = [
+        listing
+        for listing in get_from_website(WEBSITE_WANTED_ADS)["results"]
+        if listing["title"]
+    ]
+
+    def finds(wanted_ad: dict[str, Any], **options: str) -> bool:
+        response = get(
+            "/inserate", query=wanted_ad["title"], category_id=PCS, **options
+        )
+        return wanted_ad["adid"] in {r["adid"] for r in response["results"]}
+
+    for wanted_ad in wanted_ads[:MAX_WANTED_ADS_TRIED]:
+        if finds(wanted_ad):
+            assert not finds(wanted_ad, offer_type="offers")
+            return
+    pytest.fail("no search by title found its wanted ad, so nothing was checked")
+
+
+def test_unknown_category_with_both_options_gives_a_warning(get):
+    search = PC_SEARCH | {"category_id": UNKNOWN_CATEGORY}
+
+    response = get("/inserate", **search, **BOTH_OPTIONS)
+
+    assert response["results"]
+    assert [w for w in response["warnings"] if str(UNKNOWN_CATEGORY) in w]
+
+
+def test_detailed_search_applies_both_options(get):
+    def check() -> None:
+        detailed = get("/inserate-detailed", **PC_SEARCH, **BOTH_OPTIONS)
+        everything = get("/inserate", **PC_SEARCH)
+
+        _assert_newest_first(detailed["data"])
+        assert detailed["total_results"] < everything["total_results"]
 
     _repeat_once(check)

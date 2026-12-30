@@ -76,3 +76,11 @@ A test that "newest" works therefore needs a search like "golf" in cars, where t
 **Decision**: Not fixed in this feature. The bug existed before, and fixing it changes the response of existing searches (FR-006). It belongs on its own `feature/fix-<slug>` branch.
 
 **Effect**: The order from Kleinanzeigen is right, but clients can't recognise such a listing as a top listing. With `min_publish_date`, an old one on the first page can also end the paging too early. The live test leaves out the first two places of car searches instead of relying on `is_top_ad`.
+
+## R7. Why do some wanted ads have no title?
+
+**Finding**: On 2026-12-30, 15 of 25 wanted ads on the website's first page had no embedded JSON-LD data. Those examined had no photo. The API reads the title from this data, so it returns `title: ""` although the card shows one in its `<h3>`. All 27 listings on the first page of offers had the data.
+
+**Decision**: Not fixed in this feature, for the same reasons as R6. It affects any search that returns listings without a photo.
+
+**Effect**: None on `sort` and `offer_type`. The live test skips wanted ads without a title, because it searches for the title.

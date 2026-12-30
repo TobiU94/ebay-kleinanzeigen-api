@@ -87,11 +87,11 @@
 
 ### Live check for User Story 2
 
-- [ ] T022 [US2] Add checks in `tests/test_sort_and_offer_live.py` (URLs in quickstart.md, section 3). Repeat a failed comparison once. Run them against the API
+- [X] T022 [US2] Add checks in `tests/test_sort_and_offer_live.py` (URLs in quickstart.md, section 3). Repeat a failed comparison once. Run them against the API
   - `total_results` of the PC search is lower with `offer_type=offers` and equals that of the website's offers URL, read through `POST /inserate-by-url` (SC-002)
   - Read wanted ads from the website's wanted-ads URL through `POST /inserate-by-url`. Search for the exact title of one in category 228: without the option the ad is in the results, with it the ad is gone. If the search without the option doesn't return the ad, try the next one, at most five; if none is found, the test fails with that reason (SC-003)
   - Category `99999` with both options gives the warning (SC-004)
-- [ ] T023 [US2] Add one check in `tests/test_sort_and_offer_live.py` for `GET /inserate-detailed`: the PC search with both options returns its listings (under `data`) in descending order of `published_at` apart from top listings, and its `total_results` is lower than that of `GET /inserate` without the options (FR-001). Run it against the API
+- [X] T023 [US2] Add one check in `tests/test_sort_and_offer_live.py` for `GET /inserate-detailed`: the PC search with both options returns its listings (under `data`) in descending order of `published_at` apart from top listings, and its `total_results` is lower than that of `GET /inserate` without the options (FR-001). Run it against the API
 
 **Checkpoint**: Both options work, alone and together. This is all DealHunter needs.
 
@@ -113,7 +113,7 @@ This phase has no tasks of its own. The `Literal` types from T009 and T019 rejec
 
 - [ ] T024 [P] Update `README.md`: `sort` and `offer_type` in the parameter list of `GET /inserate` (the list for `GET /inserate-detailed` refers to it), with allowed values, the behaviour without them, and that top listings may come first and be older; an example with both; the recommendation to use `sort=newest` with `min_publish_date`; a changelog entry for v0.4.0 (FR-011)
 - [ ] T025 [P] Update the code map in `CLAUDE.md`: `routers/search_parameters.py` now declares `category_id`, `sort` and `offer_type`
-- [ ] T026 Go through `specs/005-sort-and-offer-type/quickstart.md` once by hand, including the comparison with the website, and record date, URLs and results in `specs/005-sort-and-offer-type/research.md` as R7
+- [ ] T026 Go through `specs/005-sort-and-offer-type/quickstart.md` once by hand, including the comparison with the website, and record date, URLs and results in `specs/005-sort-and-offer-type/research.md` as R8
 - [ ] T027 Run `uv run pytest -q` in the devcontainer and `uv run pre-commit run --all-files` in a clone that has the changes, as in T001. Check that no test in `tests/test_search_url.py` that existed before this feature was changed (FR-006, SC-006)
 
 ---
