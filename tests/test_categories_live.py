@@ -9,44 +9,17 @@ Run with:
   pytest tests/test_categories_live.py -v -m integration
 """
 
-import time
-from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
-from typing import Any
 
-import httpx
 import pytest
 
 pytestmark = pytest.mark.integration
-
-BASE_URL = "http://localhost:8000"
-COOLDOWN = 5  # seconds between requests to avoid rate limiting
 
 PCS = 228
 UNKNOWN_CATEGORY = 99999
 # "Dienstleistungen > Altenpflege" returns the listings of
 # "Familie, Kind & Baby > Altenpflege".
 SECOND_ENTRY, FIRST_ENTRY = 288, 236
-
-Get = Callable[..., dict[str, Any]]
-
-
-@pytest.fixture(scope="module")
-def get() -> Get:
-    """Send a request to the API, spaced out from the previous one."""
-    with httpx.Client(base_url=BASE_URL, timeout=300) as client:
-        try:
-            client.get("/", timeout=5).raise_for_status()
-        except httpx.HTTPError:
-            pytest.skip("Server not running — start with: uvicorn main:app")
-
-        def _get(path: str, **params: Any) -> dict[str, Any]:
-            time.sleep(COOLDOWN)
-            response = client.get(path, params=params)
-            response.raise_for_status()
-            return response.json()
-
-        yield _get
 
 
 @pytest.mark.parametrize(
