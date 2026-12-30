@@ -691,7 +691,7 @@ Distributed under the MIT License. See `LICENSE` for more information.
 
 ## Changelog
 
-### v0.4.0 (unreleased) — Sort order and offer type for the search endpoints
+### v0.4.0 (December 2026) — Sort order and offer type for the search endpoints
 
 #### New request parameters (non-breaking)
 
