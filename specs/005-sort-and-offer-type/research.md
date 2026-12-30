@@ -1,0 +1,70 @@
+# Research: Sort Order and Offer Type for the Search Endpoints
+
+**Feature**: [spec.md](spec.md) | **Date**: 2026-12-30
+
+Checks made on kleinanzeigen.de while reviewing the spec, before planning. They were plain HTTP requests, not requests through this API. Counts change over time; what matters is how they compare at the same moment. `/speckit-plan` adds its decisions to this file.
+
+Unless noted, the search is `keywords=Gaming+PC&locationStr=Weilburg&radius=200`.
+
+## R1. Does "offers only" work in the URL form the API builds?
+
+Yes, with `adType=OFFER` as a query parameter.
+
+| URL | Results |
+|---|---|
+| `/s-preis::600/s-seite:1/c228?…` | 2,661 (again 2,661 at the end) |
+| same with `&adType=OFFER` | 2,626 |
+| same with `&adType=WANTED` | 35 |
+| website: `/s-pcs/weilburg/anzeige:angebote/preis::600/gaming-pc/k0c228l14447r200` | 2,626 |
+| `/s-seite:1/c228?…` (no maximum price) | 5,658 |
+| same with `&adType=OFFER&sortingField=SORTING_DATE` | 5,566 |
+
+2,626 + 35 = 2,661, so every listing is either an offer or a wanted ad. The website link comes from the filter sidebar of the first result page. Page 2 with both options showed 26–50 of 2,626.
+
+## R2. Does "newest" differ from the default order?
+
+Only for some searches. The first page with `sortingField=SORTING_DATE` was compared with the one without it. Top listings (no date on the card) are left out, because they vary between requests.
+
+| Search | Same listings in the same order? |
+|---|---|
+| Gaming PC, up to €600, no category | yes, 25 of 25 |
+| "RTX 3060", Berlin, 20 km | yes, 25 of 25 |
+| "sofa", no place | yes, 25 of 25 |
+| "golf", category 216, Weilburg, 50 km | **no**, 22 of 25 in common, other order |
+
+- Gaming PC in category 228 was compared together with `adType=OFFER`: also 25 of 25 on page 1 and on page 2, and on page 1 without a maximum price. The first pages had no wanted ads.
+- `sortingField=RECOMMENDED` gave the same order as leaving it out (Gaming PC, category 228).
+- In the "golf" search the default order had a listing from "Gestern, 21:35" before one from "Heute, 02:01".
+- Sorting didn't change the total in any search.
+- "golf" with `sortingField=SORTING_DATE` gave the same 25 listings in the same order as the website's own link (`/s-autos/weilburg/sortierung:neuste/golf/k0c216l14447r50`).
+- The default isn't the same everywhere: the page reports `RECOMMENDED` ("Relevanz") for PCs and `MOBILEDE_RECOMMENDED` ("Empfohlen") for cars. This is another reason to send nothing for `recommended` (R5).
+- In Chromium, the PC search with both options shows "Neueste" in the sort menu, and without them "Relevanz".
+
+A test that "newest" works therefore needs a search like "golf" in cars, where the order differs.
+
+## R3. How are the parameters named?
+
+**Decision**: `sort` with `recommended` and `newest`; `offer_type` with `offers`.
+
+**Rationale**: The names are short, English like the existing parameters, and say what they do. The API's values don't depend on Kleinanzeigen's, so a change there only affects the URL builder.
+
+**Alternatives considered**:
+
+- Kleinanzeigen's own names and values (`sortingField=SORTING_DATE`, `adType=OFFER`): technical, and clients would break if Kleinanzeigen renamed them.
+- A switch such as `offers_only=true`: the spec asks for an offer type with a value, and a switch couldn't be extended to wanted ads.
+
+## R4. How are wrong values rejected?
+
+**Decision**: Declare the allowed values as `Literal` types and let FastAPI validate them.
+
+**Rationale**: Tested on 2026-12-30 with the locked FastAPI 0.141.1 in the devcontainer image. `cheapest`, `Newest` and an empty value for `sort`, and `wanted` and an empty value for `offer_type`, all gave 422. The message names the allowed values: `Input should be 'recommended' or 'newest'`. This happens before the endpoint runs, so nothing is requested from Kleinanzeigen. The allowed values also appear in the API docs.
+
+**Alternatives considered**: checks in the endpoints (more code for the same result); passing values on unchecked (Kleinanzeigen answers with HTTP 500).
+
+## R5. What does "recommended" send to Kleinanzeigen?
+
+**Decision**: Nothing. The URL is the same as without the option.
+
+**Rationale**: This meets FR-002 by design. `sortingField=RECOMMENDED` gave the same order live (R2), so sending it has no benefit.
+
+**Alternatives considered**: sending `sortingField=RECOMMENDED`; it would make two URLs for the same search.
