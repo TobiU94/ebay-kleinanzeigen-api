@@ -44,12 +44,15 @@ A test that "newest" works therefore needs a search like "golf" in cars, where t
 
 ## R3. How are the parameters named?
 
-**Decision**: `sort` with `recommended` and `newest`; `offer_type` with `offers`.
+**Decision**: `sort` with `recommended` and `newest`; `offer_type` with `offers` and `wanted`.
 
 **Rationale**: The names are short, English like the existing parameters, and say what they do. The API's values don't depend on Kleinanzeigen's, so a change there only affects the URL builder.
 
+`offer_type` is the website's "Angebotstyp", and its values are the two entries of that menu, "Angebote" and "Gesuche". The menu has no entry for both.
+
 **Alternatives considered**:
 
+- A value `all`: not an entry on the website, and the same as leaving the option out.
 - Kleinanzeigen's own names and values (`sortingField=SORTING_DATE`, `adType=OFFER`): technical, and clients would break if Kleinanzeigen renamed them.
 - A switch such as `offers_only=true`: the spec asks for an offer type with a value, and a switch couldn't be extended to wanted ads.
 
@@ -57,7 +60,7 @@ A test that "newest" works therefore needs a search like "golf" in cars, where t
 
 **Decision**: Declare the allowed values as `Literal` types and let FastAPI validate them.
 
-**Rationale**: Tested on 2026-12-30 with the locked FastAPI 0.141.1 in the devcontainer image. `cheapest`, `Newest` and an empty value for `sort`, and `wanted` and an empty value for `offer_type`, all gave 422. The message names the allowed values: `Input should be 'recommended' or 'newest'`. This happens before the endpoint runs, so nothing is requested from Kleinanzeigen. The allowed values also appear in the API docs.
+**Rationale**: Tested on 2026-12-30 with the locked FastAPI 0.141.1 in the devcontainer image. `cheapest`, `Newest` and an empty value for `sort`, and `wanted` (not supported at that time) and an empty value for `offer_type`, all gave 422. The message names the allowed values: `Input should be 'recommended' or 'newest'`. This happens before the endpoint runs, so nothing is requested from Kleinanzeigen. The allowed values also appear in the API docs.
 
 **Alternatives considered**: checks in the endpoints (more code for the same result); passing values on unchecked (Kleinanzeigen answers with HTTP 500).
 
@@ -99,3 +102,8 @@ Quickstart checks through the API on 2026-12-30, from 02:53 UTC. "Newest first" 
 | 6 | Category `99999` with both options: 27 listings and the warning |
 | 7 | `sort=cheapest`, `sort=` and `offer_type=wanted`: 422 with the allowed values, on both endpoints |
 | 8 | `GET /inserate-detailed`: PC search with both options 2,628 results, newest first; "golf" newest first |
+
+`offer_type=wanted` was added afterwards, so row 7 shows the state before it. Checked on 2026-12-30, around 11:55 UTC:
+
+- PC search with `offer_type=wanted`: 37 results, all from the "Gesuche" filter. The automated check compares the total with the website's wanted-ads URL and passed.
+- API docs in Chromium: `sort` and `offer_type` are dropdowns on both endpoints, with `--` as the empty entry. Choosing `--` sends no parameter.

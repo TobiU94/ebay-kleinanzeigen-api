@@ -6,13 +6,13 @@ from urllib.parse import urlencode
 KLEINANZEIGEN_BASE_URL = "https://www.kleinanzeigen.de"
 
 SortOrder = Literal["recommended", "newest"]
-OfferType = Literal["offers"]
+OfferType = Literal["offers", "wanted"]
 
 # Kleinanzeigen's own names, from its search form
 SORT_PARAMETER = "sortingField"
 NEWEST_FIRST = "SORTING_DATE"
 OFFER_TYPE_PARAMETER = "adType"
-OFFERS_ONLY = "OFFER"
+OFFER_TYPES: dict[OfferType | None, str] = {"offers": "OFFER", "wanted": "WANTED"}
 
 
 def build_search_url(
@@ -39,7 +39,7 @@ def build_search_url(
         "radius": radius,
         # "recommended" is the website's default, which differs between categories.
         SORT_PARAMETER: NEWEST_FIRST if sort == "newest" else None,
-        OFFER_TYPE_PARAMETER: OFFERS_ONLY if offer_type == "offers" else None,
+        OFFER_TYPE_PARAMETER: OFFER_TYPES.get(offer_type),
     }
     query_string = urlencode({name: value for name, value in filters.items() if value})
 

@@ -35,8 +35,9 @@ Offers = Annotated[
     OfferType | None,
     Query(
         description=(
-            '`offers` leaves out wanted ads ("Gesuche"). Without it, the results '
-            "contain both offers and wanted ads."
+            'Type of the listings, "Angebotstyp" on the website. `offers` returns '
+            'only offers ("Angebote"), `wanted` only wanted ads ("Gesuche"). '
+            "Without it, the results contain both offers and wanted ads."
         ),
     ),
 ]

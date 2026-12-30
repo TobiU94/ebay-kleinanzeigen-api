@@ -9,7 +9,7 @@ Nothing is stored, and the response models don't change.
 | Name | Allowed values | Default | Validation |
 |---|---|---|---|
 | `sort` | `recommended`, `newest` | not set | exact match, otherwise 422 |
-| `offer_type` | `offers` | not set | exact match, otherwise 422 |
+| `offer_type` | `offers`, `wanted` | not set | exact match, otherwise 422 |
 
 The two are independent of each other and of all other parameters.
 
@@ -23,5 +23,6 @@ Each option adds one query parameter after the existing ones (`keywords`, `locat
 | `sort=newest` | `sortingField=SORTING_DATE` |
 | `offer_type` not set | nothing |
 | `offer_type=offers` | `adType=OFFER` |
+| `offer_type=wanted` | `adType=WANTED` |
 
 The path (price, page, category) doesn't change. Every page of a search gets the same query parameters.

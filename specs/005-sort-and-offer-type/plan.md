@@ -6,7 +6,7 @@
 
 ## Summary
 
-Add two optional parameters to `GET /inserate` and `GET /inserate-detailed`: `sort` (`recommended`, `newest`) and `offer_type` (`offers`). The API passes them to Kleinanzeigen as two more query parameters on the search URL it already builds (`sortingField=SORTING_DATE`, `adType=OFFER`). Kleinanzeigen does the sorting and filtering; the API doesn't sort or filter listings itself. Live checks showed that this gives the website's results ([research.md](research.md), R1 and R2). FastAPI rejects unsupported values on its own and names the allowed ones (R4).
+Add two optional parameters to `GET /inserate` and `GET /inserate-detailed`: `sort` (`recommended`, `newest`) and `offer_type` (`offers`, `wanted`). The API passes them to Kleinanzeigen as two more query parameters on the search URL it already builds (`sortingField=SORTING_DATE`, `adType=OFFER` or `adType=WANTED`). Kleinanzeigen does the sorting and filtering; the API doesn't sort or filter listings itself. Live checks showed that this gives the website's results ([research.md](research.md), R1 and R2). FastAPI rejects unsupported values on its own and names the allowed ones (R4).
 
 ## Technical Context
 
@@ -40,7 +40,7 @@ Checked against constitution v1.2.0.
 | II. Clean Code | Pass, with one justified deviation | Kleinanzeigen's values are named constants. New and changed parameters have type hints. Long functions: see Complexity Tracking. |
 | III. SOLID | Pass | Only `utils/search_url.py` knows Kleinanzeigen's names. Routers declare and pass the parameters. |
 | IV. DRY | Pass | Both endpoints use one definition per parameter and the shared URL builder. |
-| V. YAGNI | Pass | Only the values the spec asks for. No price sorting, no "wanted ads only". |
+| V. YAGNI | Pass | Only the values the spec asks for. No price sorting. `wanted` was added at the owner's request (spec, Clarifications). |
 | VI. Devcontainer | Pass | No toolchain change; all commands run in it. |
 | VII. Faithful to Kleinanzeigen | Pass | Sorting and filtering are left to the website. Tests check that each option changes the result, using a search where the order differs (R2). |
 | VIII. GitFlow | Pass | One feature branch from `develop`, merged back by pull request. |

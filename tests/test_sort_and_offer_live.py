@@ -130,6 +130,19 @@ def test_offers_have_the_total_of_the_website(get, get_from_website):
     _repeat_once(check)
 
 
+def test_wanted_ads_have_the_total_of_the_website(get, get_from_website):
+    def check() -> None:
+        wanted_ads = get("/inserate", **PC_SEARCH, offer_type="wanted")
+        website = get_from_website(WEBSITE_WANTED_ADS)
+        offers = get("/inserate", **PC_SEARCH, offer_type="offers")
+
+        assert wanted_ads["results"]
+        assert wanted_ads["total_results"] == website["total_results"]
+        assert wanted_ads["total_results"] < offers["total_results"]
+
+    _repeat_once(check)
+
+
 def test_offers_leave_out_a_wanted_ad(get, get_from_website):
     # Listings without a photo have no title in the response (research.md, R7).
     wanted_ads = [

@@ -209,6 +209,14 @@ def test_build_search_url_limits_to_offers(filters, expected_url):
     assert url == expected_url
 
 
+def test_build_search_url_limits_to_wanted_ads():
+    url = build_search_url(
+        **(NO_FILTERS | ALL_OTHER_FILTERS | {"offer_type": "wanted"})
+    )
+
+    assert url == f"{URL_WITH_ALL_OTHER_FILTERS}&adType=WANTED"
+
+
 def test_build_search_url_without_offer_type():
     url = build_search_url(**(NO_FILTERS | ALL_OTHER_FILTERS | {"offer_type": None}))
 

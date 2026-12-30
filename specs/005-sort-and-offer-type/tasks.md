@@ -116,12 +116,16 @@ This phase has no tasks of its own. The `Literal` types from T009 and T019 rejec
 - [X] T026 Go through `specs/005-sort-and-offer-type/quickstart.md` once by hand, including the comparison with the website, and record date, URLs and results in `specs/005-sort-and-offer-type/research.md` as R8
 - [X] T027 Run `uv run pytest -q` in the devcontainer and `uv run pre-commit run --all-files` in a clone that has the changes, as in T001. Check that no test in `tests/test_search_url.py` that existed before this feature was changed (FR-006, SC-006)
 
+## Phase 7: Addition after trying it out
+
+- [X] T028 [US2] Add `wanted` to `offer_type` (data-model.md, `Request parameters.offer_type`), tests first: `utils/search_url.py`, `routers/search_parameters.py`, `README.md`, and a live comparison with the website's wanted-ads total in `tests/test_sort_and_offer_live.py`. Check in the API docs that both options are dropdowns with an empty entry that sends nothing
+
 ---
 
 ## Dependencies
 
 ```text
-T001 ─► T002 ─► US1 (T003–T013) ─► US2 (T014–T023) ─► T024, T025 ─► T026 ─► T027
+T001 ─► T002 ─► US1 (T003–T013) ─► US2 (T014–T023) ─► T024, T025 ─► T026 ─► T027 ─► T028
 ```
 
 - **US1 and US2** don't need each other to work, but change the same files, so they are done one after the other. T017 also extends a test of US1.

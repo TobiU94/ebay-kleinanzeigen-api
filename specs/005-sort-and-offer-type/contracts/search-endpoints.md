@@ -11,7 +11,7 @@ Only the changes are listed. Other parameters and the response format stay as th
 | Name | Required | Values | Description |
 |---|---|---|---|
 | `sort` | no | `recommended`, `newest` | Order of the listings. `newest` is Kleinanzeigen's newest-first order. `recommended` is the website's default and the same as leaving it out. |
-| `offer_type` | no | `offers` | `offers` leaves out wanted ads ("Gesuche"). Without it, both are returned. |
+| `offer_type` | no | `offers`, `wanted` | `offers` returns only offers ("Angebote"), `wanted` only wanted ads ("Gesuche"). Without it, both are returned. |
 
 ### Behaviour
 
@@ -20,9 +20,10 @@ Only the changes are listed. Other parameters and the response format stay as th
 | Neither option | Same as before (FR-006). |
 | `sort=newest` | `200`; listings in descending order of publication on every page. Top listings (`is_top_ad`) may come first and be older (FR-008). |
 | `offer_type=offers` | `200`; no wanted ads. `total_results` counts offers only. |
+| `offer_type=wanted` | `200`; only wanted ads. `total_results` counts wanted ads only. |
 | Both, with any other filters | `200`; everything applies together, on every page (FR-004, FR-005). |
 | Both, with an unknown `category_id` | `200`; both apply, and the response has the existing warning (FR-010). |
-| `sort=cheapest`, `sort=Newest`, `sort=`, `offer_type=wanted` | `422`; the message names the allowed values. Nothing is requested from Kleinanzeigen (FR-007). |
+| `sort=cheapest`, `sort=Newest`, `sort=`, `offer_type=all` | `422`; the message names the allowed values. Nothing is requested from Kleinanzeigen (FR-007). |
 
 Kleinanzeigen decides what a wanted ad is, by how the seller posted it. A "Suche ..." posted as an offer is still returned.
 

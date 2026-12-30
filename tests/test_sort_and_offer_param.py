@@ -88,6 +88,7 @@ def test_unsupported_sort_is_rejected(client, monkeypatch, path, router, value):
     [
         pytest.param({}, None, None, id="neither"),
         pytest.param({"offer_type": "offers"}, None, "offers", id="offers"),
+        pytest.param({"offer_type": "wanted"}, None, "wanted", id="wanted"),
         pytest.param({"sort": "newest"}, "newest", None, id="sort"),
         pytest.param(
             {"sort": "newest", "offer_type": "offers"}, "newest", "offers", id="both"
@@ -112,18 +113,18 @@ def test_api_docs_describe_offer_type(client, path, router):
     offer_type = _documented_parameter(client, path, "offer_type")
 
     assert offer_type["required"] is False
-    assert offer_type["schema"]["anyOf"][0]["const"] == "offers"
+    assert offer_type["schema"]["anyOf"][0]["enum"] == ["offers", "wanted"]
     assert "wanted ads" in offer_type["description"]
 
 
 @on_every_search_endpoint
-@pytest.mark.parametrize("value", ["wanted", "Offers", ""])
+@pytest.mark.parametrize("value", ["all", "Offers", ""])
 def test_unsupported_offer_type_is_rejected(client, monkeypatch, path, router, value):
     calls = stub_search(monkeypatch, router)
 
     response = client.get(path, params={"offer_type": value})
 
-    _assert_rejected(response, "offer_type", ["offers"])
+    _assert_rejected(response, "offer_type", ["offers", "wanted"])
     assert calls == []
 
 

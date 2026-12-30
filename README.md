@@ -115,7 +115,7 @@ The API will be available at `http://localhost:8000`
 - **`max_price`** *(integer, optional)*: The maximum price in Euros for the listings (e.g., `500` for at most 500 Euros).
 - **`category_id`** *(integer, optional)*: Kleinanzeigen's numeric category ID (e.g., `228` for PCs). Only listings from this category and its subcategories are returned. See [Finding a category ID](#finding-a-category-id).
 - **`sort`** *(string, optional)*: The order of the listings. `newest` returns the newest listings first. `recommended` is the website's default order and the same as leaving it out; for some searches it is by date, for others it isn't. Paid top listings may come first and be older, whatever the order.
-- **`offer_type`** *(string, optional)*: `offers` leaves out wanted ads ("Gesuche"). Without it, the results contain both offers and wanted ads.
+- **`offer_type`** *(string, optional)*: Type of the listings, "Angebotstyp" on the website. `offers` returns only offers ("Angebote"), `wanted` only wanted ads ("Gesuche"). Without it, the results contain both offers and wanted ads.
 - **`page`** *(integer, optional)*: The first page to fetch (default 1). `page=5&page_count=3` fetches pages 5–7. Pages beyond the real result count return empty.
 - **`page_count`** *(integer, optional)*: The number of consecutive pages to fetch starting at `page` (default 1, max: 20 pages). Fetching stops early when pages run out or `min_publish_date` is reached.
 - **`min_publish_date`** *(datetime, optional)*: Stop fetching once a page contains listings published before this datetime. Listings older than the threshold are removed from the final results. Format: `YYYY-MM-DDTHH:MM:SS` (e.g., `2026-05-03T08:00:00`). Useful for intraday runs that should only collect new listings. Combine it with `sort=newest`: in the default order, a later page can still have new listings when fetching stops.
@@ -696,7 +696,7 @@ Distributed under the MIT License. See `LICENSE` for more information.
 #### New request parameters (non-breaking)
 
 - **`sort`** on `GET /inserate` and `GET /inserate-detailed`: `newest` returns the newest listings first, `recommended` is the website's default order. Top listings may still come first.
-- **`offer_type`** on the same endpoints: `offers` leaves out wanted ads ("Gesuche").
+- **`offer_type`** on the same endpoints: `offers` returns only offers ("Angebote"), `wanted` only wanted ads ("Gesuche").
 
 Both work with all other filters and on every page. Searches without them are unchanged. Earlier versions ignore both parameters without an error, so clients that rely on them need at least this version.
 
